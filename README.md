@@ -64,16 +64,21 @@ Liza now supports **video call mode** where you can see and talk to her with rea
    ```
 
 2. **Configure Environment Variables:**
-   
-   Create a `.env.local` file with:
+
+   Create a `.env.local` file (see `.env` for the template):
    ```env
-   API_KEY=your_gemini_api_key_here
-   STABILITY_API_KEY=your_stability_api_key_here
+   GEMINI_API_KEY=your_gemini_api_key_here
+   POLLINATIONS_API_KEY=your_pollinations_api_key_here
+
+   # Required — the app cannot run without a backend (see "Backend" below).
+   VITE_SUPABASE_URL=your_project_url
+   VITE_SUPABASE_ANON_KEY=your_anon_key
    ```
 
    Get your API keys:
    - Gemini API: [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (FREE)
-   - Stability AI: [platform.stability.ai](https://platform.stability.ai) (for avatar generation - optional)
+   - Supabase: [supabase.com](https://supabase.com) (FREE tier — required)
+   - Pollinations.ai: [enter.pollinations.ai](https://enter.pollinations.ai) (optional — free public endpoint works without a key)
 
 3. **Run the app:**
    ```bash
@@ -82,8 +87,62 @@ Liza now supports **video call mode** where you can see and talk to her with rea
 
 4. **Open in browser:**
    ```
-   http://localhost:5173
+   http://localhost:3000
    ```
+
+## 🏗️ Architecture
+
+The codebase follows a layered, service-oriented structure for clean separation of concerns:
+
+```
+src/
+├── config/          # Centralized, typed env access (single source of truth for keys)
+├── services/        # Framework-agnostic business logic
+│   ├── ai/          #   Gemini client + chat / interview / language / avatar services
+│   ├── prompts/     #   Companion prompt builders (text & voice)
+│   └── supabase/    #   Supabase client + persistence/RAG services
+│   ├── sync/        #   Cloud-first write queue (offline retry)
+├── stores/          # Zustand state (auth, settings) — replaces React Context
+├── hooks/           # React hooks that orchestrate services into UI state
+├── components/      # UI (ui kit, layout, feature components, shared)
+├── pages/           # Route-level page compositions
+└── types/           # Shared domain types
+```
+
+**Key principles**
+- **No API calls inside components.** UI calls hooks; hooks call services; services own all I/O.
+- **Keys in one place.** Everything reads `src/config/env.ts`, never `process.env` directly.
+- **Cloud-first, login-required.** Supabase + an authenticated session are mandatory. localStorage
+  is a per-user read cache (hydrated on login, wiped on logout); every write syncs to the cloud with
+  offline retry. The app refuses to start if Supabase is unconfigured (`SupabaseConfigErrorScreen`).
+- **Graceful AI degradation.** AI features fall back sensibly when the AI is unavailable.
+- **All features are real.** Mock interview and language learning are powered by Gemini (question
+  generation, answer evaluation, live tutoring, and AI-graded summaries) — no more random scores.
+
+## ☁️ Backend (Supabase — required)
+
+The app requires Supabase; there is no local-only mode. Auth, settings, conversations, and memories
+all live in Postgres behind Row-Level Security (`supabase/migrations/`):
+
+- **Auth + persistence** — email/password auth; every table is owner-scoped via RLS.
+- **Server-side AI proxying** so API keys never reach the browser (`supabase/functions/`).
+- **RAG memory** via `pgvector` + an embedding Edge Function. Memory facts are stored with a
+  `category` column and a vector embedding so they're both displayed and semantically retrieved.
+
+Local acts as a **read cache** for fast loads, and a **write queue** (`src/services/sync/`) replays
+mutations when the connection drops — so the cloud and the browser stay in sync automatically.
+
+To provision:
+```bash
+npm install -g supabase          # or use npx
+supabase login
+supabase link --project-ref <your-project-ref>
+supabase db push                 # applies migrations in supabase/migrations
+supabase secrets set GEMINI_API_KEY=... POLLINATIONS_API_KEY=...
+supabase functions deploy proxy-gemini-chat proxy-gemini-generate proxy-heygen-session generate-embedding
+```
+Then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`. The services layer detects
+the config and automatically routes AI calls through the Edge Functions.
 
 ## 📖 Usage Guide
 
@@ -110,7 +169,7 @@ Liza now supports **video call mode** where you can see and talk to her with rea
 - **Frontend**: React + TypeScript + Vite
 - **AI Conversation**: Google Gemini 2.5 Flash with native audio
 - **Video Avatars**: HeyGen Streaming Avatar SDK
-- **Avatar Generation**: Stability AI
+- **Avatar Generation**: Pollinations.ai (FLUX)
 - **WebRTC**: LiveKit (via HeyGen)
 
 ## 🔧 Configuration
@@ -127,7 +186,7 @@ All settings are accessible in the app:
 
 - First conversation may take a moment to initialize
 - Video mode requires HeyGen API key (free tier available)
-- Avatar generation requires Stability AI key (optional feature)
+- Avatar generation is free via Pollinations.ai (no key required; optional API key for higher limits)
 - All conversations are processed in real-time
 - Memory is stored locally in your browser
 
@@ -135,7 +194,7 @@ All settings are accessible in the app:
 
 - Built with [Google Gemini](https://ai.google.dev/)
 - Video powered by [HeyGen](https://www.heygen.com/)
-- Avatar generation by [Stability AI](https://stability.ai/)
+- Avatar generation by [Pollinations.ai](https://pollinations.ai/)
 
 ## 📄 License
 

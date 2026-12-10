@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import type { Message, LanguageSession } from '@/types';
 import { LANGUAGE_DATA } from '@/data/mockData';
 import { useAuth } from '@/stores/authStore';
+import { useVoiceInput } from '@/hooks/useVoiceInput';
 
 interface LanguageSessionViewProps {
     session: LanguageSession | null;
@@ -23,6 +24,12 @@ export const LanguageSessionView: React.FC<LanguageSessionViewProps> = ({
 }) => {
     const { user } = useAuth();
     const scrollRef = useRef<HTMLDivElement>(null);
+
+    // Browser-native speech-to-text feeds recognized text into the input box.
+    const { isListening, supported: micSupported, toggle: toggleVoice } = useVoiceInput({
+        language: session?.language,
+        onResult: (text) => setInput(text),
+    });
 
     useEffect(() => {
         if (scrollRef.current) {
@@ -99,7 +106,17 @@ export const LanguageSessionView: React.FC<LanguageSessionViewProps> = ({
 
             <div className="p-4 bg-slate-900/50 border-t border-white/5 backdrop-blur-xl">
                 <div className="max-w-3xl mx-auto flex items-center gap-3">
-                    <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white hover:bg-white/10">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => toggleVoice(input)}
+                        disabled={!micSupported}
+                        title={micSupported ? (isListening ? 'Stop voice input' : 'Start voice input') : 'Voice input not supported in this browser'}
+                        className={`shrink-0 ${isListening
+                            ? 'text-red-400 bg-red-500/10 hover:bg-red-500/20 hover:text-red-300 animate-pulse'
+                            : 'text-gray-400 hover:text-white hover:bg-white/10'
+                        }`}
+                    >
                         <Mic className="w-5 h-5" />
                     </Button>
                     <div className="flex-1 relative">
