@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMatch, useNavigate } from 'react-router-dom';
 import { Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { isSupabaseEnabled } from '@/services/supabase/supabaseClient';
 export const AuthPage: React.FC = () => {
     const navigate = useNavigate();
     const { login, signup, isLoading } = useAuth();
-    const [authView, setAuthView] = useState<'login' | 'signup'>('login');
+    const authView = useMatch('/signup') ? 'signup' : 'login';
 
     // Login requires a backend — block the form entirely if Supabase is missing.
     if (!isSupabaseEnabled()) {
@@ -57,7 +57,7 @@ export const AuthPage: React.FC = () => {
                         <LogoDisplay width={120} height={40} />
                     </div>
 
-                    <Tabs value={authView} onValueChange={(v) => setAuthView(v as 'login' | 'signup')}>
+                    <Tabs value={authView} onValueChange={(value) => navigate(value === 'signup' ? '/signup' : '/login', { replace: true })}>
                         <TabsList className="grid w-full grid-cols-2 bg-white/5 mb-8">
                             <TabsTrigger value="login" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white">
                                 Sign In
