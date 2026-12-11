@@ -1,10 +1,17 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Settings, LogOut } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { BriefcaseBusiness, ChevronDown, Languages, LayoutGrid, LogOut, MessageCircle, Settings } from 'lucide-react';
 import { useAuth } from '@/stores/authStore';
 import { LogoDisplay } from '@/components/shared/LizaLogo';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+
+const navigation = [
+    { to: '/dashboard', label: 'Overview', icon: LayoutGrid },
+    { to: '/chat', label: 'Chat', icon: MessageCircle },
+    { to: '/language', label: 'Language', icon: Languages },
+    { to: '/interview', label: 'Interviews', icon: BriefcaseBusiness },
+];
 
 export const Header: React.FC = () => {
     const { user, logout } = useAuth();
@@ -16,39 +23,47 @@ export const Header: React.FC = () => {
     };
 
     return (
-        <header className="flex items-center justify-between px-6 lg:px-12 py-4 bg-slate-950/70 backdrop-blur-md border-b border-white/5 sticky top-0 z-50 supports-[backdrop-filter]:bg-slate-950/50">
-            <div className="flex items-center gap-4">
-                <button onClick={() => navigate('/dashboard')} className="hover:opacity-80 transition-opacity">
-                    <LogoDisplay width={100} height={34} />
-                </button>
-            </div>
-            <div className="flex items-center gap-4">
+        <header className="app-header">
+            <div className="app-wrap app-header-grid">
+                <Link to="/dashboard" aria-label="Liza overview" className="inline-flex min-h-11 w-fit items-center rounded-md">
+                    <LogoDisplay width={110} height={42} />
+                </Link>
+                <nav className="app-navigation" aria-label="Workspace">
+                    {navigation.map(({ to, label, icon: Icon }) => (
+                        <NavLink to={to} key={to} end>
+                            <Icon className="size-4 shrink-0" aria-hidden="true" />
+                            {label}
+                        </NavLink>
+                    ))}
+                </nav>
+                <div className="min-w-0 justify-self-end">
                 {user && (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="flex items-center gap-3 hover:bg-white/5 rounded-full pl-1 pr-3 py-1 transition-all border border-transparent hover:border-white/10 ring-offset-slate-950 focus-visible:ring-2 focus-visible:ring-purple-500">
-                                <Avatar className="w-8 h-8 border border-white/10">
-                                    <AvatarFallback className="bg-gradient-to-br from-purple-600 to-pink-600 text-white text-xs font-medium">
+                            <button type="button" aria-label="Account menu" className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-border py-1 pl-1 pr-2.5 transition-colors hover:bg-muted">
+                                <Avatar className="size-8">
+                                    <AvatarFallback className="bg-secondary text-primary text-xs font-semibold">
                                         {user.name ? user.name.slice(0, 2).toUpperCase() : 'U'}
                                     </AvatarFallback>
                                 </Avatar>
-                                <span className="text-gray-200 text-sm hidden sm:block font-medium">{user.name}</span>
+                                <span className="hidden max-w-32 truncate text-sm font-medium sm:block">{user.name}</span>
+                                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56 bg-slate-950/90 backdrop-blur-xl border-white/10 text-gray-200 shadow-xl shadow-black/50">
-                            <DropdownMenuLabel className="text-gray-400 text-xs uppercase tracking-wider font-semibold">My Account</DropdownMenuLabel>
-                            <DropdownMenuSeparator className="bg-white/10" />
-                            <DropdownMenuItem onClick={() => navigate('/settings')} className="text-gray-200 focus:bg-white/10 focus:text-white cursor-pointer">
-                                <Settings className="w-4 h-4 mr-2" />
-                                Settings
+                        <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuLabel className="text-muted-foreground">{user.name || 'My account'}</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem asChild className="min-h-11 cursor-pointer">
+                                <Link to="/settings"><Settings className="size-4" aria-hidden="true" /> Settings</Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleLogout} className="text-red-400 focus:bg-red-500/10 focus:text-red-300 cursor-pointer">
-                                <LogOut className="w-4 h-4 mr-2" />
-                                Logout
+                            <DropdownMenuItem onSelect={handleLogout} className="min-h-11 cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                <LogOut className="size-4" aria-hidden="true" />
+                                Sign out
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 )}
+                </div>
             </div>
         </header>
     );

@@ -65,8 +65,8 @@ export const ProtectedRoute: React.FC = () => {
   // Still checking session — show a centered spinner.
   if (!initialized) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900">
-        <Loader2 className="w-8 h-8 animate-spin text-purple-400" />
+      <div className="min-h-screen flex items-center justify-center bg-card">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
