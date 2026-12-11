@@ -37,15 +37,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.props.fallback) return this.props.fallback;
 
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-        <div className="max-w-md w-full text-center bg-white/5 border border-white/10 rounded-2xl p-8">
-          <h2 className="text-2xl font-bold text-white mb-2">Something went wrong</h2>
-          <p className="text-gray-400 text-sm mb-6">
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="max-w-md w-full text-center bg-card border border-border rounded-2xl p-8">
+          <h2 className="text-2xl font-bold text-foreground mb-2">Something went wrong</h2>
+          <p className="text-muted-foreground text-sm mb-6">
             {this.state.error?.message || 'An unexpected error occurred.'}
           </p>
           <Button
             onClick={this.handleReset}
-            className="bg-gradient-to-r from-purple-500 to-pink-500 text-white"
+            className="bg-primary text-primary-foreground"
           >
             Try again
           </Button>
