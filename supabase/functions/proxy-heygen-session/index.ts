@@ -2,6 +2,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 
 const endpoint = 'https://api.liveavatar.com/v1/sessions';
+const sandboxAvatarId = 'dd73ea75-1218-4ef3-92ce-606d5f7fbc0a';
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function json(body: Record<string, unknown>, status = 200) {
@@ -41,13 +42,14 @@ Deno.serve(async (request: Request) => {
       const response = await stop(body.sessionId, apiKey);
       return response.ok || response.status === 404 ? json({ ok: true }) : json({ error: 'Avatar could not be stopped' }, 502);
     }
-    if (body.action !== 'start' || typeof body.avatarId !== 'string' || !uuid.test(body.avatarId)) {
-      return json({ error: 'Enter a LiveAvatar ID in Settings.' }, 400);
+    const sandbox = body.avatarId === 'sandbox';
+    if (body.action !== 'start' || typeof body.avatarId !== 'string' || (!sandbox && !uuid.test(body.avatarId))) {
+      return json({ error: 'Enter a LiveAvatar ID or sandbox in Settings.' }, 400);
     }
     const tokenResponse = await fetch(`${endpoint}/token`, {
       method: 'POST',
       headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: 'LITE', avatar_id: body.avatarId }),
+      body: JSON.stringify({ mode: 'LITE', avatar_id: sandbox ? sandboxAvatarId : body.avatarId, is_sandbox: sandbox }),
       signal: AbortSignal.timeout(8_000),
     });
     if (!tokenResponse.ok) {

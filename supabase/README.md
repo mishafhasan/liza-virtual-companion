@@ -107,6 +107,8 @@ supabase functions list --project-ref <app-project-ref>
 
 ### LiveAvatar sandbox check
 
+To verify lip sync in the app without spending credits, enter a LiveAvatar API key in Settings, enter `sandbox` as the LiveAvatar ID, and start a video call. The test avatar session lasts about one minute.
+
 With `GEMINI_API_KEY` and `LIVEAVATAR_API_KEY` available locally, run this from the repo root with Node.js 24.
 
 ```bash

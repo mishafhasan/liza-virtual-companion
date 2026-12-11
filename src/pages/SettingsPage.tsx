@@ -179,7 +179,7 @@ export const SettingsPage: React.FC = () => {
                                 id="liveavatar-id"
                                 value={settings.avatarId === 'default' ? '' : settings.avatarId ?? ''}
                                 onChange={(e) => updateSettings({ avatarId: e.target.value })}
-                                placeholder="Avatar UUID"
+                                placeholder="Avatar UUID or sandbox"
                                 className="bg-white/5 border-white/10 text-white text-sm"
                             />
                         </div>

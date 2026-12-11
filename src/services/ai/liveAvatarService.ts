@@ -7,7 +7,8 @@ export interface AvatarConnection {
   websocketUrl: string;
 }
 
-export const isLiveAvatarId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+export const isLiveAvatarSelection = (value: string) =>
+  value === 'sandbox' || /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
 export async function startLiveAvatar(apiKey: string, avatarId: string): Promise<AvatarConnection> {
   const supabase = await getSupabaseClient();

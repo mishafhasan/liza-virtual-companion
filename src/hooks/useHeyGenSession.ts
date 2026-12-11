@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import type { Room } from 'livekit-client';
 import { createAvatarAudio, type AvatarCommand } from '@/services/ai/liveAvatarAudio';
-import { isLiveAvatarId, startLiveAvatar, stopLiveAvatar, type AvatarConnection } from '@/services/ai/liveAvatarService';
+import { isLiveAvatarSelection, startLiveAvatar, stopLiveAvatar, type AvatarConnection } from '@/services/ai/liveAvatarService';
 
 type SessionState = 'idle' | 'connecting' | 'connected' | 'error' | 'closed';
 
@@ -61,8 +61,8 @@ export function useHeyGenSession({ apiKey, avatarId, onError }: UseHeyGenSession
 
   const startSession = useCallback(async () => {
     if (active.current || !apiKey.trim()) return;
-    if (!isLiveAvatarId(avatarId.trim())) {
-      fail(new Error('Enter a LiveAvatar ID in Settings.'));
+    if (!isLiveAvatarSelection(avatarId.trim())) {
+      fail(new Error('Enter a LiveAvatar ID or sandbox in Settings.'));
       return;
     }
     const send = (event: AvatarCommand) => {
