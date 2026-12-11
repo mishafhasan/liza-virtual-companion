@@ -43,7 +43,8 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.proxy-heygen-session]
-verify_jwt = true
+# The function verifies the Supabase caller before contacting LiveAvatar.
+verify_jwt = false
 
 [functions.generate-embedding]
 verify_jwt = true
