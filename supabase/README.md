@@ -24,7 +24,8 @@ supabase/
     ├── _shared/cors.ts
     ├── proxy-gemini-chat/      # text chat proxy
     ├── proxy-gemini-generate/  # JSON/text proxy for language + interview flows
-    ├── proxy-heygen-session/   # HeyGen token proxy
+    ├── live-token/             # Authenticated Gemini Live ephemeral token
+    ├── proxy-heygen-session/   # LiveAvatar LITE session start and stop
     └── generate-embedding/     # RAG embeddings
 ```
 
@@ -59,15 +60,14 @@ Text chat now uses the Supabase Edge Function proxy first, but it can fall back 
 Frontend `.env.local` should contain:
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key_here
 VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
 Notes:
-- `GEMINI_API_KEY` is used by the app and also by the Supabase chat/generate Edge Functions.
+- Set `GEMINI_API_KEY` as a server-side Supabase secret for Live token issuance, chat, generation, and embeddings.
 - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are required for cloud auth/persistence.
-- `HEYGEN_API_KEY` is not a frontend env var. Users enter their own HeyGen key in the app settings when they want video mode.
+- Users enter their LiveAvatar key and avatar ID in Settings. The avatar function exchanges that key for session-scoped credentials.
 
 ## Deploy
 
@@ -89,11 +89,31 @@ supabase secrets set POLLINATIONS_API_KEY=your-pollinations-key  # optional — 
 # 5. Deploy Edge Functions
 supabase functions deploy proxy-gemini-chat
 supabase functions deploy proxy-gemini-generate
+supabase functions deploy live-token
 supabase functions deploy proxy-heygen-session
 supabase functions deploy generate-embedding
 ```
 
 Then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the frontend `.env.local`.
+
+### Update calls on an existing project
+
+Use the project reference from the app's `VITE_SUPABASE_URL`. Pass it explicitly so the deployment targets the backend that the app uses.
+
+```bash
+supabase functions deploy live-token proxy-heygen-session --project-ref <app-project-ref>
+supabase functions list --project-ref <app-project-ref>
+```
+
+### LiveAvatar sandbox check
+
+With `GEMINI_API_KEY` and `LIVEAVATAR_API_KEY` available locally, run this from the repo root with Node.js 24.
+
+```bash
+node --env-file=.env.local scripts/check-liveavatar-sandbox.mjs
+```
+
+The script feeds one synthetic Gemini utterance into the credit-free LiveAvatar sandbox and checks speech and interruption events. It exercises the provider protocol directly. Verify visual lip sync and playback separately in the browser. Add `--gemini-only` to check the audio source with a Gemini key alone. [LiveAvatar sandbox documentation](https://docs.liveavatar.com/docs/sandbox-mode)
 
 ## Local Development
 
@@ -105,7 +125,7 @@ supabase db reset
 ## Security Notes
 
 - Row Level Security is enabled for user-owned tables.
-- `proxy-heygen-session` and `generate-embedding` verify the caller's JWT.
+- `live-token`, `proxy-heygen-session`, and `generate-embedding` verify the caller's JWT.
 - `proxy-gemini-chat` and `proxy-gemini-generate` keep Gemini keys server-side.
 - Tighten `Access-Control-Allow-Origin` in `functions/_shared/cors.ts` before production.
 

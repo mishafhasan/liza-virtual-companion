@@ -1,58 +1,22 @@
 
 # Liza - Virtual Companion with Video Call Feature 🎥
 
-Your AI-powered virtual girlfriend with realistic video avatars powered by HeyGen!
+Liza is a virtual companion with Gemini Live voice calls and optional video avatars from HeyGen LiveAvatar.
 
 ## ✨ Features
 
 - 💬 **Natural Conversations**: Real-time voice conversations with emotion detection
-- 🎥 **Video Call Mode**: Talk to Liza face-to-face with realistic video avatars (NEW!)
+- 🎥 **Video Call Mode**: Talk face-to-face with an avatar driven by Liza's voice
 - 🧠 **Memory System**: Remembers important details about you
 - 😊 **Emotion Intelligence**: Adapts responses based on your mood
 - 🎭 **Custom Avatars**: Generate unique avatar images with AI
 - 🌍 **Multi-language**: Supports English, Sinhala, and Tamil
 
-## 🎥 Video Call Feature (HeyGen Integration)
+## Voice and video calls
 
-Liza now supports **video call mode** where you can see and talk to her with realistic facial expressions and lip-sync!
+Open Chat and choose **Start Call**. Gemini 3.8 Live uses the selected persona and voice, plus relevant facts from your saved memories. The app uses short-lived tokens from Supabase for the browser's direct Gemini connection. Google's free tier may use submitted content to improve its products. [Gemini API pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-live)
 
-### Is it Free?
-
-**YES!** HeyGen offers a generous free tier:
-- ✅ **10 API credits per month FREE**
-- ✅ **0.2 credits per minute** of video conversation
-- ✅ **= 50 minutes of free video calls monthly!**
-
-### How to Enable Video Mode
-
-1. **Get Your Free HeyGen API Key:**
-   - Visit [app.heygen.com](https://app.heygen.com)
-   - Sign up for a free account
-   - Go to Settings → API Keys
-   - Copy your API key
-
-2. **Configure in Liza:**
-   - Open Liza app
-   - Click the Settings icon (⚙️)
-   - Scroll to "🎥 Video Call Mode"
-   - Toggle it ON
-   - Paste your HeyGen API key
-   - (Optional) Choose an avatar ID (default works great!)
-
-3. **Start Video Conversation:**
-   - Click "Save & Start New Chat"
-   - You'll see Liza's video feed appear
-   - She'll speak with realistic expressions and lip-sync!
-
-### Cost Breakdown
-
-| Plan | Credits/Month | Cost | Video Minutes |
-|------|---------------|------|---------------|
-| Free | 10 | $0 | 50 minutes |
-| Pro | 100 | $99/mo | 500 minutes |
-| Scale | 660 | $330/mo | 3,300 minutes |
-
-**Note:** Video mode uses HeyGen for video + Google Gemini for conversation. Both have free tiers!
+For video, enable **Video Call Mode** in Settings, enter a [LiveAvatar API key and avatar ID](https://app.liveavatar.com), then choose **Start video call** in Chat. LiveAvatar LITE receives Gemini's audio and returns the synchronized avatar stream. If video is unavailable, Liza continues the call with a portrait or logo and local voice playback.
 
 ## 🚀 Run Locally
 
@@ -139,7 +103,7 @@ supabase login
 supabase link --project-ref <your-project-ref>
 supabase db push                 # applies migrations in supabase/migrations
 supabase secrets set GEMINI_API_KEY=... POLLINATIONS_API_KEY=...
-supabase functions deploy proxy-gemini-chat proxy-gemini-generate proxy-heygen-session generate-embedding
+supabase functions deploy proxy-gemini-chat proxy-gemini-generate live-token proxy-heygen-session generate-embedding
 ```
 Then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`. The services layer detects
 the config and automatically routes AI calls through the Edge Functions.
@@ -152,7 +116,7 @@ the config and automatically routes AI calls through the Edge Functions.
 - Liza responds with voice and adapts to your emotions
 
 ### Video Mode
-- Enable in settings with HeyGen API key
+- Enable in Settings with a LiveAvatar API key and avatar ID
 - Start conversation
 - See Liza's video avatar speaking with expressions
 - Real-time lip-sync and emotional expressions
@@ -168,7 +132,7 @@ the config and automatically routes AI calls through the Edge Functions.
 
 - **Frontend**: React + TypeScript + Vite
 - **AI Conversation**: Google Gemini 2.5 Flash with native audio
-- **Video Avatars**: HeyGen Streaming Avatar SDK
+- **Video Avatars**: HeyGen LiveAvatar LITE
 - **Avatar Generation**: Pollinations.ai (FLUX)
 - **WebRTC**: LiveKit (via HeyGen)
 
@@ -185,7 +149,7 @@ All settings are accessible in the app:
 ## 📝 Notes
 
 - First conversation may take a moment to initialize
-- Video mode requires HeyGen API key (free tier available)
+- Video requires a LiveAvatar API key and avatar ID. Voice calls also work with the portrait.
 - Avatar generation is free via Pollinations.ai (no key required; optional API key for higher limits)
 - All conversations are processed in real-time
 - Memory is stored locally in your browser
