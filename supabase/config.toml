@@ -38,6 +38,10 @@ verify_jwt = false
 [functions.proxy-gemini-generate]
 verify_jwt = false
 
+[functions.live-token]
+# The function checks the caller with Auth, including projects with asymmetric JWTs.
+verify_jwt = false
+
 [functions.proxy-heygen-session]
 verify_jwt = true
 
