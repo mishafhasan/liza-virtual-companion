@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Mic, PhoneOff, Send, Volume2, Video, VideoOff, Settings, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { VideoAvatar } from '@/components/VideoAvatar';
 import { EMOTION_COLORS, EMOTION_LABELS } from '@/constants';
 import type { EmotionType, ConversationTurn } from '@/types';
 
@@ -9,6 +10,7 @@ interface VoiceModeOverlayProps {
     isOpen: boolean;
     onClose: () => void;
     isConnected: boolean;
+    isReconnecting: boolean;
     isListening: boolean;
     onToggleListening: () => void;
     userTranscription: string;
@@ -20,6 +22,10 @@ interface VoiceModeOverlayProps {
     videoStream?: MediaStream | null;
     heygenSessionState?: string;
     isAvatarSpeaking?: boolean;
+    isThinking: boolean;
+    isSurprised: boolean;
+    onVideoPlaying: () => void;
+    onVideoError: () => void;
     onSendText?: (text: string) => void;
     conversationHistory?: ConversationTurn[];
     characterAvatar?: string;
@@ -27,16 +33,15 @@ interface VoiceModeOverlayProps {
 }
 
 export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
-    isOpen, onClose, isConnected, isListening,
+    isOpen, onClose, isConnected, isReconnecting, isListening,
     onToggleListening, userTranscription, lizaTranscription,
     currentEmotion, emotionIntensity, language,
     isVideoMode, videoStream, heygenSessionState,
-    isAvatarSpeaking, onSendText, conversationHistory = [],
+    isAvatarSpeaking, isThinking, isSurprised, onVideoPlaying, onVideoError, onSendText, conversationHistory = [],
     characterAvatar, characterName = 'Liza',
 }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const animationFrameRef = useRef<number>(0);
-    const videoRef = useRef<HTMLVideoElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const [textInput, setTextInput] = useState('');
     const [callSeconds, setCallSeconds] = useState(0);
@@ -48,13 +53,6 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
     const emotionColor = EMOTION_COLORS[currentEmotion] || EMOTION_COLORS.neutral;
 
-    // Attach video stream
-    useEffect(() => {
-        if (videoRef.current && videoStream) {
-            videoRef.current.srcObject = videoStream;
-        }
-    }, [videoStream]);
-
     // Auto-scroll conversation
     useEffect(() => {
         if (scrollRef.current) {
@@ -64,15 +62,16 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
     // Call timer
     useEffect(() => {
-        if (!isOpen || !isConnected) {
+        if (!isOpen) {
             setCallSeconds(0);
             return;
         }
+        if (!isConnected && !isReconnecting) return;
         const timer = window.setInterval(() => {
             setCallSeconds((prev) => prev + 1);
         }, 1000);
         return () => window.clearInterval(timer);
-    }, [isOpen, isConnected]);
+    }, [isOpen, isConnected, isReconnecting]);
 
     // Animated orb visualizer
     useEffect(() => {
@@ -132,7 +131,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
     }, [isOpen, currentEmotion, emotionIntensity, isListening, characterAvatar, emotionColor]);
 
     const handleSendText = () => {
-        if (!textInput.trim() || !onSendText) return;
+        if (!isConnected || !textInput.trim() || !onSendText) return;
         onSendText(textInput.trim());
         setTextInput('');
     };
@@ -145,7 +144,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
     if (!isOpen) return null;
 
-    const showVideo = isVideoMode && videoStream && heygenSessionState === 'connected';
+    const showVideo = !!(isVideoMode && videoStream && heygenSessionState === 'connected');
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden">
@@ -180,8 +179,8 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                                 <span className={`absolute inline-flex h-full w-full rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-amber-400'} opacity-75 animate-ping`} />
                                 <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                             </span>
-                            <span className="text-sm font-medium text-white/90 tracking-wide">
-                                {isConnected ? 'Connected' : 'Connecting...'}
+                            <span role="status" className="text-sm font-medium text-white/90 tracking-wide">
+                                {isConnected ? 'Connected' : isReconnecting ? 'Reconnecting…' : 'Connecting…'}
                             </span>
                         </div>
 
@@ -225,10 +224,17 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                                 className="relative w-44 h-44 rounded-full overflow-hidden border-[5px] border-white/10 z-10"
                                 style={{ boxShadow: `0 0 50px ${emotionColor.glow}, inset 0 0 30px rgba(0,0,0,0.3)` }}
                             >
-                                {showVideo ? (
-                                    <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
-                                ) : characterAvatar ? (
-                                    <img src={characterAvatar} alt={characterName} className="w-full h-full object-cover" />
+                                {isVideoMode || characterAvatar ? (
+                                    <VideoAvatar
+                                        stream={isVideoMode ? videoStream : null}
+                                        isConnected={showVideo}
+                                        portrait={characterAvatar}
+                                        name={characterName}
+                                        emotion={isThinking ? 'thinking' : isSurprised ? 'surprised' : currentEmotion}
+                                        isListening={isListening && !isAvatarSpeaking && !isThinking}
+                                        onPlaying={onVideoPlaying}
+                                        onPlaybackError={onVideoError}
+                                    />
                                 ) : (
                                     <div className="w-full h-full bg-gradient-to-br from-purple-900/30 to-pink-900/30 flex items-center justify-center">
                                         <canvas ref={canvasRef} className="w-full h-full" />
@@ -237,10 +243,10 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                             </div>
 
                             {/* Speaking/Listening Indicator */}
-                            {(isListening || isAvatarSpeaking) && (
+                            {(isListening || isAvatarSpeaking || isThinking) && (
                                 <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-emerald-500/90 border border-emerald-400/50 z-20">
                                     <span className="text-[10px] font-semibold text-white uppercase tracking-wider">
-                                        {isAvatarSpeaking ? 'Speaking' : 'Listening'}
+                                        {isAvatarSpeaking ? 'Speaking' : isThinking ? 'Thinking' : 'Listening'}
                                     </span>
                                 </div>
                             )}
@@ -249,6 +255,11 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                         {/* Name & Status */}
                         <div className="text-center mt-6">
                             <h2 className="text-2xl font-bold text-white tracking-tight">{characterName}</h2>
+                            {isVideoMode && !showVideo && (
+                                <p role="status" className="mt-1 text-xs text-white/60">
+                                    {heygenSessionState === 'connecting' ? 'Preparing video…' : 'Voice only'}
+                                </p>
+                            )}
                             <div className="mt-2 flex items-center justify-center gap-3">
                                 {/* Audio Waves */}
                                 <div className="flex items-end gap-0.5 h-4">
@@ -265,7 +276,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                                     ))}
                                 </div>
                                 <span className="text-sm text-white/60 font-medium">
-                                    {isAvatarSpeaking ? 'Speaking...' : isListening ? 'Listening...' : 'Ready'}
+                                    {isAvatarSpeaking ? 'Speaking…' : isThinking ? 'Thinking…' : isListening ? 'Listening…' : 'Ready'}
                                 </span>
                             </div>
                         </div>
@@ -285,7 +296,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
                     {/* Live Transcription */}
                     {(lizaTranscription || userTranscription) && (
-                        <div className="mb-3 p-3.5 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm shrink-0">
+                        <div aria-live="polite" className="mb-3 p-3.5 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm shrink-0">
                             {lizaTranscription && (
                                 <p className="text-sm text-purple-200">
                                     <span className="text-purple-400 font-semibold">{characterName}: </span>
@@ -340,12 +351,13 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                                 value={textInput}
                                 onChange={(e) => setTextInput(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleSendText()}
+                                disabled={!isConnected}
                                 placeholder="Type a message..."
                                 className="h-12 rounded-2xl bg-white/5 border-white/10 text-white placeholder:text-white/30 pl-5 pr-14 text-sm focus:border-purple-500/50 focus:ring-purple-500/20"
                             />
                             <Button
                                 onClick={handleSendText}
-                                disabled={!textInput.trim()}
+                                disabled={!isConnected || !textInput.trim()}
                                 size="icon"
                                 className="absolute right-1.5 top-1.5 h-9 w-9 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 text-white border-0 shadow-lg shadow-purple-500/25 disabled:opacity-50"
                             >
@@ -359,6 +371,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                         {/* Mute Button */}
                         <button
                             onClick={onToggleListening}
+                            aria-label={isListening ? 'Mute microphone' : 'Unmute microphone'}
                             className={`relative w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 ${
                                 isListening
                                     ? 'bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 border-2 border-violet-400/50 shadow-lg shadow-violet-500/20'
@@ -374,6 +387,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                         {/* End Call Button */}
                         <button
                             onClick={onClose}
+                            aria-label="End call"
                             className="relative w-20 h-20 rounded-full flex items-center justify-center bg-gradient-to-br from-red-500 to-rose-600 hover:from-red-400 hover:to-rose-500 transition-all duration-300 shadow-xl shadow-red-500/30 hover:scale-105 active:scale-95"
                         >
                             <PhoneOff className="w-7 h-7 text-white" />
