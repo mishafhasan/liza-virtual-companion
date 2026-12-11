@@ -14,7 +14,7 @@ const ScoreRing = ({ score, label, color = "green" }: { score: number; label: st
             <span className={`text-2xl font-bold text-${color}-400`}>{score}%</span>
             <div className={`absolute inset-0 rounded-full border-4 border-${color}-500 border-l-transparent rotate-45 transform`} style={{ opacity: 0.5 }} />
         </div>
-        <span className="text-sm text-gray-400">{label}</span>
+        <span className="text-sm text-muted-foreground">{label}</span>
     </div>
 );
 
@@ -22,22 +22,22 @@ export const InterviewSummary: React.FC<InterviewSummaryProps> = ({ session, onR
     return (
         <div className="max-w-4xl mx-auto py-12 px-6">
             <div className="text-center mb-12">
-                <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-green-500 to-emerald-500 mb-6 shadow-xl shadow-green-500/30">
-                    <TrendingUp className="w-10 h-10 text-white" />
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-secondary mb-6 ">
+                    <TrendingUp className="w-10 h-10 text-foreground" />
                 </div>
-                <h1 className="text-4xl font-bold text-white mb-2">Interview Complete</h1>
-                <p className="text-gray-400">Great job! Here is your performance analysis.</p>
+                <h1 className="app-title mb-3">Interview Complete</h1>
+                <p className="text-muted-foreground">Great job! Here is your performance analysis.</p>
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-3xl p-8 mb-8">
-                <h2 className="text-xl font-semibold text-white mb-8 text-center">Performance Overview</h2>
+            <div className="bg-card border border-border rounded-3xl p-8 mb-8">
+                <h2 className="text-xl font-semibold text-foreground mb-8 text-center">Performance Overview</h2>
                 <div className="flex justify-center gap-12 flex-wrap">
                     <ScoreRing score={session.overallScore || 0} label="Overall" color="green" />
                 </div>
             </div>
 
             <div className="text-center">
-                <Button onClick={onRestart} size="lg" className="bg-white text-slate-900 hover:bg-gray-100">
+                <Button onClick={onRestart} size="lg">
                     <RotateCcw className="w-4 h-4 mr-2" />
                     Start New Interview
                 </Button>
