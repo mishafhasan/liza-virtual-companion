@@ -9,7 +9,7 @@ import {
 
 interface UseEmotionStateReturn {
   emotionState: EmotionState;
-  processUserInput: (text: string) => void;
+  processUserInput: (text: string) => EmotionState;
   resetEmotionState: () => void;
   getEmotionalContext: () => { userMood: EmotionType; lizaEmotion: EmotionType; intensity: number };
 }
@@ -18,59 +18,49 @@ const MAX_HISTORY_LENGTH = 10;
 
 export const useEmotionState = (): UseEmotionStateReturn => {
   const [emotionState, setEmotionState] = useState<EmotionState>(DEFAULT_EMOTION_STATE);
+  const latestState = useRef(DEFAULT_EMOTION_STATE);
   
   const lastAnalyzedTextRef = useRef<string>('');
 
   const processUserInput = useCallback((text: string) => {
     if (!text || text.length < 3 || text === lastAnalyzedTextRef.current) {
-      return;
+      return latestState.current;
     }
     
     lastAnalyzedTextRef.current = text;
 
-    setEmotionState(prevState => {
-      const analysis = analyzeEmotion(text, prevState.userMood);
+    const previous = latestState.current;
+    const analysis = analyzeEmotion(text, previous.userMood);
       
-      const smoothedUserMood = smoothEmotionTransition(
-        prevState.userMood,
-        analysis.detectedEmotion,
-        prevState.emotionHistory
-      );
+    const userMood = smoothEmotionTransition(previous.userMood, analysis.detectedEmotion, previous.emotionHistory);
+    if (analysis.confidence < 0.35 && userMood === previous.userMood) return previous;
 
-      if (analysis.confidence < 0.35 && smoothedUserMood === prevState.userMood) {
-        return prevState;
-      }
-
-      const lizaEmotion = mapUserMoodToLizaEmotion(smoothedUserMood);
-
-      const newHistory = [...prevState.emotionHistory, smoothedUserMood];
-      if (newHistory.length > MAX_HISTORY_LENGTH) {
-        newHistory.shift();
-      }
-
-      return {
-        userMood: smoothedUserMood,
-        lizaEmotion,
-        confidence: analysis.confidence,
-        intensity: analysis.intensity,
-        emotionHistory: newHistory,
-        lastUpdated: Date.now()
-      };
-    });
+    const next = {
+      userMood,
+      lizaEmotion: mapUserMoodToLizaEmotion(userMood),
+      confidence: analysis.confidence,
+      intensity: analysis.intensity,
+      emotionHistory: [...previous.emotionHistory, userMood].slice(-MAX_HISTORY_LENGTH),
+      lastUpdated: Date.now(),
+    };
+    latestState.current = next;
+    setEmotionState(next);
+    return next;
   }, []);
 
   const resetEmotionState = useCallback(() => {
+    latestState.current = DEFAULT_EMOTION_STATE;
     setEmotionState(DEFAULT_EMOTION_STATE);
     lastAnalyzedTextRef.current = '';
   }, []);
 
   const getEmotionalContext = useCallback(() => {
     return {
-      userMood: emotionState.userMood,
-      lizaEmotion: emotionState.lizaEmotion,
-      intensity: emotionState.intensity
+      userMood: latestState.current.userMood,
+      lizaEmotion: latestState.current.lizaEmotion,
+      intensity: latestState.current.intensity,
     };
-  }, [emotionState.userMood, emotionState.lizaEmotion, emotionState.intensity]);
+  }, []);
 
   return {
     emotionState,

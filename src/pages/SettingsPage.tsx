@@ -165,12 +165,21 @@ export const SettingsPage: React.FC = () => {
                     </div>
                     {settings.videoMode && (
                         <div className="space-y-2 pt-2 border-t border-white/5">
-                            <Label className="text-gray-300 flex items-center gap-1.5"><Key className="w-3 h-3" /> HeyGen API Key</Label>
+                            <Label htmlFor="liveavatar-key" className="text-gray-300 flex items-center gap-1.5"><Key className="w-3 h-3" /> LiveAvatar API key</Label>
                             <Input
                                 type="password"
+                                id="liveavatar-key"
                                 value={settings.heygenApiKey || ''}
                                 onChange={(e) => updateSettings({ heygenApiKey: e.target.value })}
-                                placeholder="Enter your HeyGen API key"
+                                placeholder="Enter your LiveAvatar API key"
+                                className="bg-white/5 border-white/10 text-white text-sm"
+                            />
+                            <Label htmlFor="liveavatar-id" className="text-gray-300">LiveAvatar ID</Label>
+                            <Input
+                                id="liveavatar-id"
+                                value={settings.avatarId === 'default' ? '' : settings.avatarId ?? ''}
+                                onChange={(e) => updateSettings({ avatarId: e.target.value })}
+                                placeholder="Avatar UUID or sandbox"
                                 className="bg-white/5 border-white/10 text-white text-sm"
                             />
                         </div>

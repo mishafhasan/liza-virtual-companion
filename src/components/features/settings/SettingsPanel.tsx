@@ -335,33 +335,33 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                                     {settings.videoMode && (
                                         <div className="space-y-3 pt-2 border-t border-white/5">
                                             <div className="space-y-2">
-                                                <Label className="flex items-center gap-1.5">
-                                                    <Key className="w-3 h-3" /> HeyGen API Key
+                                                <Label htmlFor="call-liveavatar-key" className="flex items-center gap-1.5">
+                                                    <Key className="w-3 h-3" /> LiveAvatar API key
                                                 </Label>
                                                 <Input
                                                     type="password"
+                                                    id="call-liveavatar-key"
                                                     value={settings.heygenApiKey || ''}
                                                     onChange={(e) => onSettingsChange({ heygenApiKey: e.target.value })}
-                                                    placeholder="Enter your HeyGen API key"
+                                                    placeholder="Enter your LiveAvatar API key"
                                                     className="bg-white/5 border-white/10 text-sm"
                                                 />
                                                 <p className="text-xs text-gray-500">
-                                                    Get free API key at{' '}
-                                                    <a href="https://app.heygen.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">
-                                                        app.heygen.com
-                                                    </a>{' '}
-                                                    (10 credits/month free)
+                                                    Get a key and avatar ID in{' '}
+                                                    <a href="https://app.liveavatar.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">
+                                                        LiveAvatar
+                                                    </a>
                                                 </p>
                                             </div>
                                             <div className="space-y-2">
-                                                <Label>Avatar ID</Label>
+                                                <Label htmlFor="call-liveavatar-id">LiveAvatar ID</Label>
                                                 <Input
-                                                    value={settings.avatarId || 'default'}
+                                                    id="call-liveavatar-id"
+                                                    value={settings.avatarId === 'default' ? '' : settings.avatarId ?? ''}
                                                     onChange={(e) => onSettingsChange({ avatarId: e.target.value })}
-                                                    placeholder="default"
+                                                    placeholder="Avatar UUID or sandbox"
                                                     className="bg-white/5 border-white/10 text-sm"
                                                 />
-                                                <p className="text-xs text-gray-500">Use 'default' or browse avatars at HeyGen</p>
                                             </div>
                                         </div>
                                     )}
@@ -375,7 +375,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             <div className="p-6 border-t border-white/10 bg-slate-900/90 shrink-0">
                 <Button onClick={onSave} className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg hover:shadow-purple-500/25">
                     <Save className="w-4 h-4 mr-2" />
-                    Save & Restart Session
+                    Done
                 </Button>
             </div>
         </div>

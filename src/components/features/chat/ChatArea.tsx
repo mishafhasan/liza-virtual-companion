@@ -9,7 +9,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LizaLogo } from '@/components/shared/LizaLogo';
 import { EMOTION_COLORS, EMOTION_LABELS } from '@/constants';
 import type { Conversation, AIPersonality, User, EmotionType, Language } from '@/types';
-import { VideoAvatar } from '@/components/VideoAvatar';
 
 interface ChatAreaProps {
     conversation: Conversation | null;
@@ -27,9 +26,6 @@ interface ChatAreaProps {
     onSettings: () => void;
     personality: AIPersonality;
     setPersonality: (p: AIPersonality) => void;
-    videoStream?: MediaStream | null;
-    heygenState?: "idle" | "error" | "closed" | "connecting" | "connected";
-    onStartHeyGen?: () => void;
     // Emotion & Language props
     currentEmotion?: EmotionType;
     emotionIntensity?: number;
@@ -42,7 +38,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     conversation, loading, input, setInput, onSend, onNewChat, user,
     sidebarOpen, setSidebarOpen, isVideoMode, setIsVideoMode,
     onVoiceMode, onSettings, personality, setPersonality,
-    videoStream, heygenState, onStartHeyGen,
     currentEmotion = 'neutral', emotionIntensity = 50, language = 'English', onLanguageChange,
     characterProfile
 }) => {
@@ -205,18 +200,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 </div>
             </div>
 
-            {/* Video Avatar Area */}
             {isVideoMode && (
-                <div className="p-4 bg-black/20 border-b border-white/5 animate-slide-up">
-                    <div className="max-w-xl mx-auto">
-                        <VideoAvatar
-                            videoStream={videoStream || null}
-                            isConnected={heygenState === 'connected'}
-                            isSpeaking={false}
-                            onConnect={onStartHeyGen || (() => { })}
-                            sessionState={heygenState || 'idle'}
-                        />
-                    </div>
+                <div className="flex justify-center p-3 bg-black/20 border-b border-white/5">
+                    <Button variant="outline" onClick={onVoiceMode}>
+                        Start video call
+                    </Button>
                 </div>
             )}
 
