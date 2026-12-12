@@ -1,12 +1,11 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Send, Plus, Video, Phone, Settings, MoreVertical, Globe, Menu } from 'lucide-react';
+import { Send, Plus, Video, Phone, Settings, MoreVertical, Globe, PanelLeft, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { LizaLogo } from '@/components/shared/LizaLogo';
 import { EMOTION_COLORS, EMOTION_LABELS } from '@/constants';
 import type { Conversation, AIPersonality, User, EmotionType, Language } from '@/types';
 
@@ -20,10 +19,11 @@ interface ChatAreaProps {
     user: User | null;
     sidebarOpen: boolean;
     setSidebarOpen: (open: boolean) => void;
+    historyTrigger: React.Ref<HTMLButtonElement>;
     isVideoMode: boolean;
     setIsVideoMode: (mode: boolean) => void;
-    onVoiceMode: () => void;
-    onSettings: () => void;
+    onVoiceMode: (trigger: HTMLButtonElement) => void;
+    onSettings: (trigger: HTMLButtonElement) => void;
     personality: AIPersonality;
     setPersonality: (p: AIPersonality) => void;
     // Emotion & Language props
@@ -36,162 +36,149 @@ interface ChatAreaProps {
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
     conversation, loading, input, setInput, onSend, onNewChat, user,
-    sidebarOpen, setSidebarOpen, isVideoMode, setIsVideoMode,
+    sidebarOpen, setSidebarOpen, historyTrigger, isVideoMode, setIsVideoMode,
     onVoiceMode, onSettings, personality, setPersonality,
     currentEmotion = 'neutral', emotionIntensity = 50, language = 'English', onLanguageChange,
     characterProfile
 }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
+    const optionsTrigger = useRef<HTMLButtonElement>(null);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     useEffect(() => {
         if (scrollRef.current) {
-            scrollRef.current.scrollIntoView({ behavior: 'smooth' });
+            scrollRef.current.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
         }
     }, [conversation?.messages, loading]);
 
     return (
-        <div className="flex-1 flex flex-col min-w-0 bg-slate-950 relative h-full">
+        <div className="flex-1 flex flex-col min-w-0 bg-background relative h-full">
             {/* Chat Header */}
-            <div className="flex items-center justify-between p-4 border-b border-white/5 bg-slate-900/50 backdrop-blur-xl flex-shrink-0 z-20">
-                <div className="flex items-center gap-3">
-                    <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)} className="text-gray-400 hover:text-white md:hidden">
-                        <Menu className="w-5 h-5" />
+            <div className="z-20 flex shrink-0 items-center justify-between gap-1 border-b bg-card px-2 py-2 sm:px-4">
+                <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+                    <Button ref={historyTrigger} variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Conversation history" aria-expanded={sidebarOpen} className="text-primary">
+                        <PanelLeft className="size-5" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)} className="text-gray-400 hover:text-white hidden md:flex">
-                        <Menu className="w-5 h-5" />
-                    </Button>
-                    {conversation ? (
-                        <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                            <span className="text-gray-300 text-sm font-medium">Liza is online</span>
-                        </div>
-                    ) : (
-                        <span className="text-gray-400 text-sm font-medium">Select a conversation</span>
-                    )}
+                    <div className="min-w-0">
+                        <h1 className="truncate font-display text-lg leading-tight sm:text-2xl">Chat with Liza</h1>
+                        {conversation && <p className="hidden max-w-40 truncate text-xs text-muted-foreground sm:block">{conversation.title}</p>}
+                    </div>
                 </div>
 
                 {/* Action Buttons (Video & Phone always visible) */}
                 <div className="flex items-center gap-1">
                     <Button variant="ghost" size="icon" onClick={() => setIsVideoMode(!isVideoMode)}
-                        className={`${isVideoMode ? 'text-purple-400 bg-purple-500/10' : 'text-gray-400 hover:text-white'}`}
-                        title="Toggle Video Avatar">
+                        className={`${isVideoMode ? 'text-primary bg-secondary' : 'text-muted-foreground hover:text-primary'}`}
+                        title="Toggle video avatar" aria-label="Toggle video avatar" aria-pressed={isVideoMode}>
                         <Video className="w-5 h-5" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={onVoiceMode} className="text-gray-400 hover:text-white" title="Start Call">
-                        <div className="relative">
-                            <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                            </span>
-                            <Phone className="w-5 h-5" />
-                        </div>
+                    <Button variant="ghost" size="icon" onClick={(event) => onVoiceMode(event.currentTarget)} className="text-primary" title="Start call" aria-label="Start call">
+                        <Phone className="size-5" aria-hidden="true" />
                     </Button>
 
-                    <div className="h-6 w-[1px] bg-white/10 mx-1" />
-
                     {/* Desktop specific buttons */}
-                    <div className="hidden md:flex items-center gap-2">
+                    <div className="hidden xl:flex items-center gap-2">
                         {/* Emotion Indicator */}
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 transition-all"
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-card border border-border transition-colors"
                              title={`Detected mood: ${EMOTION_LABELS[currentEmotion]}`}>
                             <div className="w-2 h-2 rounded-full animate-pulse" 
                                  style={{ backgroundColor: EMOTION_COLORS[currentEmotion]?.primary || EMOTION_COLORS.neutral.primary }} />
-                            <span className="text-xs text-gray-400">{EMOTION_LABELS[currentEmotion]}</span>
+                            <span className="text-xs text-muted-foreground">{EMOTION_LABELS[currentEmotion]}</span>
                         </div>
 
                         {/* Quick Language Switcher */}
                         <Select value={language} onValueChange={(v) => onLanguageChange?.(v as Language)}>
-                            <SelectTrigger className="w-[90px] bg-white/5 border-white/10 text-white text-xs h-8 gap-1">
-                                <Globe className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                            <SelectTrigger size="sm" aria-label="Conversation language" className="w-28 bg-card text-xs gap-1">
+                                <Globe className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                                 <SelectValue />
                             </SelectTrigger>
-                            <SelectContent className="bg-slate-900 border-white/10">
-                                <SelectItem value="English" className="text-white text-xs">English</SelectItem>
-                                <SelectItem value="Sinhala" className="text-white text-xs">සිංහල</SelectItem>
-                                <SelectItem value="Tamil" className="text-white text-xs">தமிழ்</SelectItem>
+                            <SelectContent className="bg-card border-border">
+                                <SelectItem value="English" className="text-foreground text-xs">English</SelectItem>
+                                <SelectItem value="Sinhala" className="text-foreground text-xs">සිංහල</SelectItem>
+                                <SelectItem value="Tamil" className="text-foreground text-xs">தமிழ்</SelectItem>
                             </SelectContent>
                         </Select>
 
-                        <div className="h-6 w-[1px] bg-white/10" />
+                        <div className="h-6 w-[1px] bg-muted" />
 
-                        <Button variant="ghost" size="icon" onClick={onSettings} className="text-gray-400 hover:text-white" title="Settings">
+                        <Button variant="ghost" size="icon" onClick={(event) => onSettings(event.currentTarget)} className="text-muted-foreground hover:text-primary" aria-label="Chat settings" title="Chat settings">
                             <Settings className="w-5 h-5" />
                         </Button>
-                        <div className="h-6 w-[1px] bg-white/10 mx-1" />
+                        <div className="h-6 w-[1px] bg-muted mx-1" />
                         <div className="flex items-center gap-2">
-                            <span className="text-gray-500 text-xs">Personality:</span>
+                            <span className="text-muted-foreground text-xs">Personality:</span>
                             <Select value={personality} onValueChange={(v) => setPersonality(v as AIPersonality)}>
-                                <SelectTrigger className="w-32 bg-white/5 border-white/10 text-white text-sm h-8">
+                                <SelectTrigger size="sm" aria-label="Personality" className="w-32 bg-card">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent className="bg-slate-900 border-white/10">
-                                    <SelectItem value="friendly" className="text-white">Friendly</SelectItem>
-                                    <SelectItem value="professional" className="text-white">Professional</SelectItem>
-                                    <SelectItem value="witty" className="text-white">Witty</SelectItem>
-                                    <SelectItem value="empathetic" className="text-white">Empathetic</SelectItem>
-                                    <SelectItem value="analytical" className="text-white">Analytical</SelectItem>
+                                <SelectContent className="bg-card border-border">
+                                    <SelectItem value="friendly" className="text-foreground">Friendly</SelectItem>
+                                    <SelectItem value="professional" className="text-foreground">Professional</SelectItem>
+                                    <SelectItem value="witty" className="text-foreground">Witty</SelectItem>
+                                    <SelectItem value="empathetic" className="text-foreground">Empathetic</SelectItem>
+                                    <SelectItem value="analytical" className="text-foreground">Analytical</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                     </div>
 
                     {/* Mobile Options (Popover) */}
-                    <div className="flex md:hidden items-center">
+                    <div className="flex xl:hidden items-center">
                         <Popover open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
                             <PopoverTrigger asChild>
-                                <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
+                                <Button ref={optionsTrigger} variant="ghost" size="icon" aria-label="Conversation options" className="text-muted-foreground hover:text-primary">
                                     <MoreVertical className="w-5 h-5" />
                                 </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-56 bg-slate-900 border-white/10 text-white p-3 flex flex-col gap-3" align="end">
+                            <PopoverContent className="w-56 bg-card border-border text-foreground p-3 flex flex-col gap-3" align="end">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs text-gray-400">Emotion</span>
-                                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
+                                    <span className="text-xs text-muted-foreground">Emotion</span>
+                                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-card border border-border">
                                         <div className="w-2 h-2 rounded-full animate-pulse" 
                                              style={{ backgroundColor: EMOTION_COLORS[currentEmotion]?.primary || EMOTION_COLORS.neutral.primary }} />
-                                        <span className="text-xs text-gray-300">{EMOTION_LABELS[currentEmotion]}</span>
+                                        <span className="text-xs text-foreground">{EMOTION_LABELS[currentEmotion]}</span>
                                     </div>
                                 </div>
                                 
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs text-gray-400">Language</span>
+                                    <span className="text-xs text-muted-foreground">Language</span>
                                     <Select value={language} onValueChange={(v) => onLanguageChange?.(v as Language)}>
-                                        <SelectTrigger className="w-[100px] bg-white/5 border-white/10 text-white text-xs h-8">
+                                        <SelectTrigger aria-label="Conversation language" className="w-28 bg-card text-xs">
                                             <SelectValue />
                                         </SelectTrigger>
-                                        <SelectContent className="bg-slate-900 border-white/10">
-                                            <SelectItem value="English" className="text-white text-xs">English</SelectItem>
-                                            <SelectItem value="Sinhala" className="text-white text-xs">සිංහල</SelectItem>
-                                            <SelectItem value="Tamil" className="text-white text-xs">தமிழ்</SelectItem>
+                                        <SelectContent className="bg-card border-border">
+                                            <SelectItem value="English" className="text-foreground text-xs">English</SelectItem>
+                                            <SelectItem value="Sinhala" className="text-foreground text-xs">සිංහල</SelectItem>
+                                            <SelectItem value="Tamil" className="text-foreground text-xs">தமிழ்</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
 
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs text-gray-400">Personality</span>
+                                    <span className="text-xs text-muted-foreground">Personality</span>
                                     <Select value={personality} onValueChange={(v) => setPersonality(v as AIPersonality)}>
-                                        <SelectTrigger className="w-[100px] bg-white/5 border-white/10 text-white text-xs h-8">
+                                        <SelectTrigger aria-label="Personality" className="w-28 bg-card text-xs">
                                             <SelectValue />
                                         </SelectTrigger>
-                                        <SelectContent className="bg-slate-900 border-white/10 z-50">
-                                            <SelectItem value="friendly" className="text-white">Friendly</SelectItem>
-                                            <SelectItem value="professional" className="text-white">Professional</SelectItem>
-                                            <SelectItem value="witty" className="text-white">Witty</SelectItem>
-                                            <SelectItem value="empathetic" className="text-white">Empathetic</SelectItem>
-                                            <SelectItem value="analytical" className="text-white">Analytical</SelectItem>
+                                        <SelectContent className="bg-card border-border z-50">
+                                            <SelectItem value="friendly" className="text-foreground">Friendly</SelectItem>
+                                            <SelectItem value="professional" className="text-foreground">Professional</SelectItem>
+                                            <SelectItem value="witty" className="text-foreground">Witty</SelectItem>
+                                            <SelectItem value="empathetic" className="text-foreground">Empathetic</SelectItem>
+                                            <SelectItem value="analytical" className="text-foreground">Analytical</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
 
-                                <div className="h-px bg-white/10 my-1" />
+                                <div className="h-px bg-muted my-1" />
                                 
                                 <div className="flex justify-center">
-                                    <Button variant="ghost" size="icon" onClick={() => {
+                                    <Button variant="secondary" className="w-full" onClick={() => {
                                         setIsMobileMenuOpen(false);
-                                        onSettings();
-                                    }} className="text-gray-400 hover:text-white" title="Settings">
-                                        <Settings className="w-5 h-5" />
+                                        if (optionsTrigger.current) onSettings(optionsTrigger.current);
+                                    }}>
+                                        <Settings className="size-4" aria-hidden="true" />
+                                        Chat settings
                                     </Button>
                                 </div>
                             </PopoverContent>
@@ -201,8 +188,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             </div>
 
             {isVideoMode && (
-                <div className="flex justify-center p-3 bg-black/20 border-b border-white/5">
-                    <Button variant="outline" onClick={onVoiceMode}>
+                <div className="flex justify-center p-3 bg-muted border-b border-border">
+                    <Button variant="outline" onClick={(event) => onVoiceMode(event.currentTarget)}>
                         Start video call
                     </Button>
                 </div>
@@ -210,18 +197,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
             {/* Messages Area */}
             <ScrollArea className="flex-1 min-h-0">
-                <div className="p-4">
+                <div className="p-4 sm:p-6">
                     {!conversation ? (
-                        <div className="h-full flex flex-col items-center justify-center text-center p-8 min-h-[60vh]">
-                            <div className="relative mb-6">
-                                <LizaLogo width={160} height={60} className="rounded-2xl" />
-                                <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-green-400 border-2 border-slate-950" />
-                            </div>
-                            <h2 className="text-2xl font-bold text-white mb-2">Start a Conversation</h2>
-                            <p className="text-gray-400 max-w-md mb-6">Click "New Chat" to begin talking with Liza. Choose from different AI personalities to match your mood.</p>
-                            <Button onClick={onNewChat} className="bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg hover:shadow-purple-500/25">
+                        <div className="mx-auto my-4 flex min-h-[min(26rem,55dvh)] max-w-2xl flex-col items-center justify-center rounded-[1.5rem] border bg-secondary px-4 py-7 text-center sm:my-8 sm:p-8">
+                            <div className="app-mode-icon mb-4 bg-card"><MessageCircle className="size-6" aria-hidden="true" /></div>
+                            <h2 className="app-section-title mb-3">Start a conversation.</h2>
+                            <p className="mb-6 max-w-sm text-sm leading-relaxed text-muted-foreground">Choose a personality that suits you and talk about whatever’s on your mind.</p>
+                            <Button onClick={onNewChat}>
                                 <Plus className="w-4 h-4 mr-2" />
-                                Start New Chat
+                                Start a new chat
                             </Button>
                         </div>
                     ) : (
@@ -234,25 +218,25 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                                                 {characterProfile?.avatar && (
                                                     <AvatarImage src={characterProfile.avatar} alt={characterProfile.name} className="object-cover" />
                                                 )}
-                                                <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white text-xs font-bold">
+                                                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
                                                     {characterProfile?.name ? characterProfile.name.charAt(0).toUpperCase() : 'L'}
                                                 </AvatarFallback>
                                             </Avatar>
                                         </div>
                                     )}
                                     <div className={`max-w-[75%] px-4 py-3 ${msg.role === 'user'
-                                        ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-2xl rounded-br-md shadow-lg shadow-purple-500/10'
-                                        : 'bg-white/[0.06] text-gray-200 rounded-2xl rounded-bl-md shadow-lg shadow-black/10 border border-white/5'
+                                        ? 'bg-primary text-primary-foreground rounded-2xl rounded-br-md shadow-lg shadow-primary/10'
+                                        : 'bg-secondary text-foreground rounded-2xl rounded-bl-md shadow-lg shadow-foreground/5 border border-border'
                                         }`}>
-                                        <div className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</div>
-                                        <div className={`text-xs mt-1.5 ${msg.role === 'user' ? 'text-white/50' : 'text-gray-600'}`}>
+                                        <div className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{msg.content}</div>
+                                        <div className={`text-xs mt-1.5 ${msg.role === 'user' ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
                                             {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                         </div>
                                     </div>
                                     {msg.role === 'user' && (
                                         <div className="flex-shrink-0 mb-1">
                                             <Avatar className="w-7 h-7">
-                                                <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white text-xs">
+                                                <AvatarFallback className="bg-primary text-primary-foreground text-xs">
                                                     {user?.name ? user.name.slice(0, 2).toUpperCase() : 'U'}
                                                 </AvatarFallback>
                                             </Avatar>
@@ -267,16 +251,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                                             {characterProfile?.avatar && (
                                                 <AvatarImage src={characterProfile.avatar} alt={characterProfile.name} className="object-cover" />
                                             )}
-                                            <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white text-xs font-bold">
+                                            <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
                                                 {characterProfile?.name ? characterProfile.name.charAt(0).toUpperCase() : 'L'}
                                             </AvatarFallback>
                                         </Avatar>
                                     </div>
-                                    <div className="bg-white/[0.06] border border-white/5 px-5 py-4 rounded-2xl rounded-bl-md shadow-lg shadow-black/10">
+                                    <div className="bg-secondary border border-border px-5 py-4 rounded-2xl rounded-bl-md shadow-lg shadow-foreground/5">
                                         <div className="flex gap-1.5">
-                                            <div className="w-2 h-2 rounded-full bg-purple-400 animate-typing-dot" />
-                                            <div className="w-2 h-2 rounded-full bg-purple-400 animate-typing-dot-delay-1" />
-                                            <div className="w-2 h-2 rounded-full bg-purple-400 animate-typing-dot-delay-2" />
+                                            <div className="w-2 h-2 rounded-full bg-primary animate-typing-dot" />
+                                            <div className="w-2 h-2 rounded-full bg-primary animate-typing-dot-delay-1" />
+                                            <div className="w-2 h-2 rounded-full bg-primary animate-typing-dot-delay-2" />
                                         </div>
                                     </div>
                                 </div>
@@ -288,22 +272,23 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             </ScrollArea>
 
             {/* Input */}
-            <div className="w-full bg-slate-950/95 backdrop-blur-xl border-t border-white/5 p-3 sm:p-4 z-40 flex-shrink-0">
+            <div className="w-full bg-card backdrop-blur-xl border-t border-border p-3 sm:p-4 z-40 flex-shrink-0">
                 <div className="max-w-3xl mx-auto w-full">
-                    <div className="flex items-center gap-2 bg-white/[0.04] border border-white/10 rounded-2xl px-3 py-1.5 focus-within:border-purple-500/50 focus-within:ring-1 focus-within:ring-purple-500/20 transition-all">
+                    <div className="flex items-center gap-2 bg-card border border-border rounded-2xl px-3 py-1.5 focus-within:border-primary focus-within:ring-1 focus-within:ring-ring/30 transition-colors">
                         <Input
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && onSend()}
+                            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !loading && input.trim() && onSend()}
+                            aria-label="Message Liza"
                             placeholder={conversation ? 'Type your message...' : 'Start a new chat first...'}
-                            className="flex-1 bg-transparent border-0 text-white placeholder:text-gray-600 focus-visible:ring-0 focus-visible:ring-offset-0 text-sm h-10"
+                            className="flex-1 bg-transparent border-0 text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0 text-sm h-10"
                             disabled={!conversation}
                         />
                         <Button
+                            aria-label="Send message"
                             onClick={onSend}
                             disabled={!conversation || !input.trim() || loading}
                             size="icon"
-                            className="bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl w-9 h-9 hover:shadow-lg hover:shadow-purple-500/25 transition-all disabled:opacity-30"
                         >
                             <Send className="w-4 h-4" />
                         </Button>

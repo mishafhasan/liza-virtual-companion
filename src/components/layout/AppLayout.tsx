@@ -71,9 +71,10 @@ export const AppLayout: React.FC = () => {
     }, []);
 
     return (
-        <div className="min-h-screen bg-slate-950 text-white font-sans selection:bg-purple-500/30">
+        <div className="app-shell font-sans selection:bg-secondary">
+            <a href="#workspace-content" className="app-skip rounded-full bg-primary px-4 py-2 text-primary-foreground">Skip to content</a>
             <Header />
-            <main>
+            <main id="workspace-content" tabIndex={-1}>
                 <Outlet />
             </main>
         </div>

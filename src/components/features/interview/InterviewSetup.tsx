@@ -75,24 +75,24 @@ export const InterviewSetup: React.FC<InterviewSetupProps> = ({
     };
 
     return (
-        <div className="max-w-4xl mx-auto py-8 px-6">
-            <div className="text-center mb-10">
-                <h1 className="text-3xl font-bold text-white mb-2">Configure Your Interview</h1>
-                <p className="text-gray-400">Customize the session to match your target role</p>
+        <div className="mx-auto max-w-5xl">
+            <div className="mb-6 rounded-2xl border bg-blush p-5 sm:p-8">
+                <h1 className="app-title">Set up your <em>interview.</em></h1>
+                <p className="mt-3 text-muted-foreground">Choose the role and the kind of questions you want to practice.</p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-8">
+            <div className="grid gap-5 md:grid-cols-2">
                 <div className="space-y-6">
-                    <Card className="bg-white/5 border-white/10 p-6 space-y-4">
-                        <h2 className="text-xl font-semibold text-white mb-2">Role Details</h2>
+                    <Card className="gap-5 p-5 sm:p-6">
+                        <h2 className="font-display text-2xl">Role details</h2>
 
                         <div className="space-y-2">
-                            <Label className="text-gray-300">Target Role</Label>
+                            <Label className="text-foreground">Target Role</Label>
                             <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as InterviewRole)}>
-                                <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                                <SelectTrigger aria-label="Target role" className="w-full">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent className="bg-slate-900 border-white/10">
+                                <SelectContent className="bg-card border-border">
                                     <SelectItem value="frontend">Frontend Developer</SelectItem>
                                     <SelectItem value="backend">Backend Developer</SelectItem>
                                     <SelectItem value="fullstack">Fullstack Developer</SelectItem>
@@ -106,23 +106,24 @@ export const InterviewSetup: React.FC<InterviewSetupProps> = ({
 
                         {selectedRole === 'custom' && (
                             <div className="space-y-2 animate-fade-in">
-                                <Label className="text-gray-300">Role Title</Label>
+                                <Label htmlFor="custom-interview-role">Role title</Label>
                                 <Input
+                                    id="custom-interview-role"
                                     value={customRole}
                                     onChange={(e) => setCustomRole(e.target.value)}
                                     placeholder="e.g. Mobile Developer"
-                                    className="bg-white/5 border-white/10 text-white"
+                                    className="bg-card border-border text-foreground"
                                 />
                             </div>
                         )}
 
                         <div className="space-y-2">
-                            <Label className="text-gray-300">Experience Level</Label>
+                            <Label className="text-foreground">Experience Level</Label>
                             <Select value={selectedDifficulty} onValueChange={(v) => setSelectedDifficulty(v as InterviewDifficulty)}>
-                                <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                                <SelectTrigger aria-label="Experience level" className="w-full">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent className="bg-slate-900 border-white/10">
+                                <SelectContent className="bg-card border-border">
                                     <SelectItem value="junior">Junior (0-2 years)</SelectItem>
                                     <SelectItem value="mid">Mid-Level (2-5 years)</SelectItem>
                                     <SelectItem value="senior">Senior (5+ years)</SelectItem>
@@ -132,15 +133,17 @@ export const InterviewSetup: React.FC<InterviewSetupProps> = ({
                         </div>
 
                         <div className="space-y-2">
-                            <Label className="text-gray-300">Interview Type</Label>
-                            <div className="grid grid-cols-3 gap-2">
+                            <Label className="text-foreground">Interview Type</Label>
+                            <div className="flex flex-wrap gap-2">
                                 {(['behavioral', 'technical', 'mixed'] as const).map((type) => (
                                     <button
                                         key={type}
+                                        type="button"
+                                        aria-pressed={interviewType === type}
                                         onClick={() => setInterviewType(type)}
-                                        className={`p-2 rounded-lg text-sm border transition-all ${interviewType === type
-                                            ? 'bg-green-500/20 border-green-500/50 text-white'
-                                            : 'bg-white/5 border-white/5 text-gray-400 hover:bg-white/10'
+                                        className={`min-h-11 rounded-full px-3 text-sm border transition-colors ${interviewType === type
+                                            ? 'bg-secondary border-primary text-primary font-semibold'
+                                            : 'bg-card border-border text-muted-foreground hover:bg-secondary'
                                             }`}
                                     >
                                         <span className="capitalize">{type}</span>
@@ -150,45 +153,39 @@ export const InterviewSetup: React.FC<InterviewSetupProps> = ({
                         </div>
                     </Card>
 
-                    <Button
-                        onClick={onStart}
-                        disabled={loading || (selectedRole === 'custom' && !customRole)}
-                        className="w-full h-12 text-lg bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:shadow-lg hover:shadow-green-500/20"
-                    >
-                        {loading ? 'Generating Questions...' : 'Start Interview Simulation'}
-                        {!loading && <ArrowRight className="ml-2 w-5 h-5" />}
-                    </Button>
                 </div>
 
                 <div className="space-y-6">
-                    <Card className="bg-white/5 border-white/10 p-6 space-y-4">
-                        <h2 className="text-xl font-semibold text-white mb-2">Context (Optional)</h2>
+                    <Card className="gap-5 p-5 sm:p-6">
+                        <h2 className="font-display text-2xl">Optional context</h2>
 
                         <div className="space-y-2">
-                            <Label className="text-gray-300">Target Company</Label>
+                            <Label htmlFor="interview-company">Target company</Label>
                             <div className="relative">
-                                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                                 <Input
+                                    id="interview-company"
                                     value={companyName}
                                     onChange={(e) => setCompanyName(e.target.value)}
                                     placeholder="e.g. Google, Startup Inc."
-                                    className="pl-9 bg-white/5 border-white/10 text-white"
+                                    className="pl-9 bg-card border-border text-foreground"
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-2">
-                            <Label className="text-gray-300">Job Description</Label>
+                            <Label htmlFor="interview-description">Job description</Label>
                             <Textarea
+                                id="interview-description"
                                 value={jobDescription}
                                 onChange={(e) => setJobDescription(e.target.value)}
                                 placeholder="Paste the job description here to tailor questions..."
-                                className="bg-white/5 border-white/10 text-white min-h-[100px]"
+                                className="bg-card border-border text-foreground min-h-[100px]"
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label className="text-gray-300">Resume</Label>
+                            <Label htmlFor="interview-resume">Resume</Label>
                             <input
                                 ref={fileInputRef}
                                 type="file"
@@ -197,37 +194,44 @@ export const InterviewSetup: React.FC<InterviewSetupProps> = ({
                                 className="hidden"
                             />
                             {resumeText ? (
-                                <div className="flex items-center justify-between gap-2 p-3 rounded-xl border border-green-500/30 bg-green-500/10">
+                                <div className="flex items-center justify-between gap-2 p-3 rounded-xl border border-border bg-sage">
                                     <div className="flex items-center gap-2 min-w-0">
-                                        <FileText className="w-4 h-4 text-green-400 shrink-0" />
-                                        <span className="text-sm text-gray-200 truncate">
+                                        <FileText className="w-4 h-4 text-success shrink-0" />
+                                        <span className="text-sm text-foreground truncate">
                                             {resumeFileName || 'Resume text added'}
                                         </span>
                                     </div>
-                                    <button onClick={clearResume} className="text-gray-400 hover:text-red-400 shrink-0">
+                                    <Button variant="ghost" size="icon" onClick={clearResume} aria-label="Clear resume" className="text-destructive">
                                         <X className="w-4 h-4" />
-                                    </button>
+                                    </Button>
                                 </div>
                             ) : (
                                 <button
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="w-full p-4 rounded-xl border border-dashed border-white/20 bg-white/[0.02] text-center hover:bg-white/[0.05] transition-colors"
+                                    className="w-full rounded-xl border border-dashed border-input bg-muted p-4 text-center transition-colors hover:bg-secondary"
                                 >
-                                    <Upload className="w-6 h-6 text-gray-400 mx-auto mb-2" />
-                                    <p className="text-sm text-gray-300">Upload Resume (.txt / .md)</p>
-                                    <p className="text-xs text-gray-500 mt-1">or paste the text below</p>
+                                    <Upload className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
+                                    <p className="text-sm text-foreground">Upload Resume (.txt / .md)</p>
+                                    <p className="text-xs text-muted-foreground mt-1">or paste the text below</p>
                                 </button>
                             )}
                             <Textarea
+                                id="interview-resume"
                                 value={resumeText}
                                 onChange={(e) => setResumeText(e.target.value)}
                                 placeholder="Paste your resume text here to tailor questions to your experience..."
-                                className="bg-white/5 border-white/10 text-white min-h-[80px]"
+                                className="bg-card border-border text-foreground min-h-[80px]"
                             />
                         </div>
                     </Card>
                 </div>
+            </div>
+            <div className="mt-6 flex justify-end">
+                <Button size="lg" onClick={onStart} disabled={loading || (selectedRole === 'custom' && !customRole)} className="w-full sm:w-auto">
+                    {loading ? 'Generating questions…' : 'Start interview'}
+                    {!loading && <ArrowRight aria-hidden="true" />}
+                </Button>
             </div>
         </div>
     );

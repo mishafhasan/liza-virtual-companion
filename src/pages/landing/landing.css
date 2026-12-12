@@ -1,14 +1,14 @@
 .liza-landing {
-    --landing-paper: #fbf7f2;
-    --landing-white: #fff;
-    --landing-ink: #241833;
-    --landing-muted: #5f516a;
-    --landing-action: #5b2a91;
-    --landing-action-hover: #47206f;
-    --landing-lilac: #e8dffb;
-    --landing-blush: #f4e2dc;
-    --landing-line: #d8ccd9;
-    --landing-display: Georgia, 'Times New Roman', serif;
+    --landing-paper: hsl(var(--background));
+    --landing-white: hsl(var(--card));
+    --landing-ink: hsl(var(--foreground));
+    --landing-muted: hsl(var(--muted-foreground));
+    --landing-action: hsl(var(--primary));
+    --landing-action-hover: hsl(var(--primary-hover));
+    --landing-lilac: hsl(var(--secondary));
+    --landing-blush: hsl(var(--blush));
+    --landing-line: hsl(var(--border));
+    --landing-display: var(--font-display);
     --landing-gutter: clamp(1.25rem, 5.5vw, 5.5rem);
     background: var(--landing-paper);
     color: var(--landing-ink);
@@ -231,6 +231,17 @@
 }
 
 .landing-hero-art {
+    --landing-camera-distance: clamp(42rem, 84vw, 66rem);
+    --landing-camera-turn: 16deg;
+    --landing-camera-pitch: 7deg;
+    --landing-camera-push: 32px;
+    --landing-studio-depth: -112px;
+    --landing-light-depth: -46px;
+    --landing-sculpture-depth: 32px;
+    --landing-sculpture-push: 38px;
+    --landing-sculpture-turn: 12deg;
+    --landing-foreground-depth: 96px;
+    --landing-foreground-push: 55px;
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -240,6 +251,12 @@
     border-radius: 44% 44% 1.15rem 1.15rem / 28% 28% 1.15rem 1.15rem;
     background: #eadceb;
     pointer-events: none;
+}
+
+.landing-art-camera,
+.landing-art-scene {
+    position: absolute;
+    inset: 0;
 }
 
 .landing-art-plate,
@@ -291,7 +308,56 @@
 }
 
 .landing-hero-art[data-art="images"] .landing-art-light {
-    opacity: .55;
+    inset: 62% 7% 1%;
+    opacity: .64;
+}
+
+.landing-hero-art[data-art="images"] .landing-art-subject {
+    inset: 3% 2% 4%;
+}
+
+.landing-hero-art[data-art="images"] .landing-art-near {
+    inset: 6% -1% -8% 4%;
+    opacity: .83;
+}
+
+.landing-art-near > img {
+    object-fit: fill;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* The outer rounded frame clips the projected scene without flattening its planes. */
+    .liza-landing[data-motion] .landing-art-camera {
+        perspective: var(--landing-camera-distance);
+        perspective-origin: 47% 52%;
+    }
+
+    .liza-landing[data-motion] .landing-art-scene {
+        --landing-depth-progress: clamp(0, (var(--sc-p, .5) - .46) * 3, 1);
+        transform-style: preserve-3d;
+        transform: translateZ(calc((var(--landing-depth-progress) - .2) * var(--landing-camera-push)))
+            rotateX(calc((.24 - var(--landing-depth-progress)) * var(--landing-camera-pitch)))
+            rotateY(calc((var(--landing-depth-progress) - .36) * var(--landing-camera-turn)));
+    }
+
+    .liza-landing[data-motion] .landing-art-plate {
+        inset: -14%;
+        translate: 0 0 var(--landing-studio-depth);
+    }
+
+    .liza-landing[data-motion] .landing-art-light {
+        translate: 0 0 var(--landing-light-depth);
+    }
+
+    .liza-landing[data-motion] .landing-art-subject {
+        translate: 0 0 calc(var(--landing-sculpture-depth) + var(--landing-depth-progress) * var(--landing-sculpture-push));
+        rotate: y calc((var(--landing-depth-progress) - .42) * var(--landing-sculpture-turn));
+    }
+
+    .liza-landing[data-motion] .landing-art-near {
+        translate: calc(14px * var(--landing-depth-progress)) 0
+            calc(var(--landing-foreground-depth) + var(--landing-depth-progress) * var(--landing-foreground-push));
+    }
 }
 
 .landing-art-ribbons {
@@ -416,6 +482,7 @@
 }
 
 .landing-preview-stage {
+    --landing-preview-turn: 11deg;
     position: relative;
     isolation: isolate;
     padding: clamp(1.1rem, 3vw, 2.65rem) clamp(1rem, 3vw, 2.65rem);
@@ -430,6 +497,21 @@
     background:
         radial-gradient(ellipse at 83% 8%, #825aa0 0%, transparent 55%),
         linear-gradient(153deg, #3e2a54, #684a7d 90%);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .liza-landing[data-motion] .landing-preview-stage {
+        --landing-preview-entry: clamp(0, (.53 - var(--sc-p, .53)) * 2.6, 1);
+        perspective: 58rem;
+    }
+
+    .liza-landing[data-motion] .landing-preview-frame {
+        transform: translate3d(0, calc(24px * var(--landing-preview-entry)),
+            calc(-22px - 100px * var(--landing-preview-entry)))
+            rotateX(calc(15deg * var(--landing-preview-entry)))
+            rotateY(calc(-1 * var(--landing-preview-turn) * var(--landing-preview-entry)));
+    }
 }
 
 .landing-conversation {
@@ -740,6 +822,17 @@
     }
 
     .landing-hero-art {
+        --landing-camera-distance: clamp(28rem, 115vw, 40rem);
+        --landing-camera-turn: 10deg;
+        --landing-camera-pitch: 5deg;
+        --landing-camera-push: 18px;
+        --landing-studio-depth: -65px;
+        --landing-light-depth: -23px;
+        --landing-sculpture-depth: 16px;
+        --landing-sculpture-push: 16px;
+        --landing-sculpture-turn: 7deg;
+        --landing-foreground-depth: 51px;
+        --landing-foreground-push: 22px;
         width: min(100%, 32rem);
         justify-self: center;
         aspect-ratio: 3 / 3.3;
@@ -751,6 +844,14 @@
 
     .landing-art-near {
         inset: 56% -9% -16% 23%;
+    }
+
+    .landing-art-plate img {
+        object-position: center 64%;
+    }
+
+    .landing-hero-art[data-art="images"] .landing-art-near {
+        inset: 3% -2% -7% 2%;
     }
 
     .landing-personality-inner {
@@ -774,6 +875,7 @@
     }
 
     .landing-preview-stage {
+        --landing-preview-turn: 7deg;
         width: min(100%, 34rem);
         justify-self: center;
     }

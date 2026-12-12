@@ -4,34 +4,41 @@
 
 @layer base {
   :root {
-    --background: 222 47% 6%;
-    --foreground: 0 0% 98%;
-    --card: 222 47% 8%;
-    --card-foreground: 0 0% 98%;
-    --popover: 222 47% 8%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 262 83% 58%;
+    --background: 33.333 52.941% 96.667%;
+    --foreground: 266.667 36% 14.706%;
+    --card: 0 0% 100%;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: 268.544 55.080% 36.667%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 20%;
-    --input: 240 3.7% 20%;
-    --ring: 262 83% 58%;
-    --radius: 0.625rem;
-    --sidebar-background: 222 47% 6%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 262 83% 58%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 20%;
-    --sidebar-ring: 262 83% 58%;
+    --primary-hover: 269.620 55.245% 28.039%;
+    --secondary: 259.286 77.778% 92.941%;
+    --secondary-foreground: var(--foreground);
+    --muted: 307.500 26.667% 94.118%;
+    --muted-foreground: 273.600 13.369% 36.667%;
+    --accent: var(--muted);
+    --accent-foreground: var(--foreground);
+    --destructive: 347.143 52.830% 41.569%;
+    --destructive-foreground: var(--primary-foreground);
+    --border: 295.385 14.607% 82.549%;
+    --input: 282.581 13.656% 55.490%;
+    --ring: var(--primary);
+    --radius: .875rem;
+    --sidebar-background: var(--card);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--muted);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+    --blush: 15 52.174% 90.980%;
+    --sage: 136.364 24.444% 91.176%;
+    --success: 151.154 39.394% 25.882%;
+    --warning: 36.410 84.173% 27.255%;
+    --info: 214.286 28.655% 33.529%;
+    --font-display: Georgia, 'Times New Roman', serif;
   }
 }
 

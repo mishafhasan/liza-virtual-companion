@@ -41,7 +41,7 @@ export function VideoAvatar({
       {!isConnected && (
         <motion.div
           aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center bg-slate-900"
+          className="absolute inset-0 flex items-center justify-center bg-card"
           animate={animated ? { scale: [1.02, emotion === 'surprised' ? 1.08 : 1.052, 1.02], rotate: [-sway, sway, -sway] } : { scale: 1, rotate: 0 }}
           transition={animated ? { duration: emotion === 'surprised' ? 1.2 : 5, ease: 'easeInOut',
             repeat: isListening && emotion !== 'surprised' ? Infinity : 0 } : { duration: 0 }}

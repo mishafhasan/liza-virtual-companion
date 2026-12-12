@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Toaster } from 'sonner';
+import { Toaster } from '@/components/ui/sonner';
 
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -45,7 +45,7 @@ function App() {
                     {/* Fallback */}
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-                <Toaster position="top-center" theme="dark" />
+                <Toaster position="top-center" />
             </Router>
         </ErrorBoundary>
     );

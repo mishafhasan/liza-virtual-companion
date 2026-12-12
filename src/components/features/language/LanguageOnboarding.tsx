@@ -29,38 +29,45 @@ export const LanguageOnboarding: React.FC<LanguageOnboardingProps> = ({
     const goals: LearningGoal[] = ['daily-practice', 'travel', 'work', 'study'];
 
     return (
-        <div className="max-w-xl mx-auto w-full">
-            <div className="text-center mb-8">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-teal-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-500/20">
-                    <Brain className="w-8 h-8 text-white" />
-                </div>
-                <h1 className="text-3xl font-bold text-white mb-2">Configure Your Session</h1>
-                <p className="text-gray-400">Step {step} of 3</p>
+        <div className="grid w-full max-w-5xl items-start gap-5 md:grid-cols-[.83fr_1.17fr] lg:gap-10">
+            <div className="rounded-2xl border bg-sage p-5 sm:p-8">
+                <div className="app-mode-icon mb-4 bg-card"><Brain className="size-6" aria-hidden="true" /></div>
+                <h1 className="app-title">Practice a <em>language.</em></h1>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Set your level and what you want to work on. Liza will guide the conversation.</p>
+                <ol aria-label="Setup steps" className="mt-6 grid gap-2 border-t border-success/20 pt-4 text-sm">
+                    {['Language', 'Proficiency', 'Goal'].map((label, index) => (
+                        <li key={label} aria-current={step === index + 1 ? 'step' : undefined} className={step === index + 1 ? 'font-semibold text-primary' : 'text-muted-foreground'}>
+                            {index + 1}. {label}
+                        </li>
+                    ))}
+                </ol>
             </div>
 
-            <div className="bg-white/[0.02] border border-white/10 rounded-3xl p-8 backdrop-blur-sm">
-                <Progress value={step * 33.33} className="h-2 bg-white/5 mb-8" />
+            <div className="rounded-2xl border bg-card p-5 sm:p-8">
+                <Progress value={step / 3 * 100} aria-label="Setup progress" className="mb-6 h-2" />
 
-                <div className="min-h-[300px]">
+                <div>
                     {step === 1 && (
                         <div className="space-y-4 animate-fade-in">
-                            <h2 className="text-xl font-semibold text-white mb-6">Select a Language</h2>
+                            <h2 className="font-display text-2xl">Select a language</h2>
                             <div className="grid gap-3">
                                 {languages.map((lang) => (
                                     <button
                                         key={lang}
+                                        type="button"
+                                        aria-pressed={selectedLanguage === lang}
                                         onClick={() => setSelectedLanguage(lang)}
-                                        className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${selectedLanguage === lang
-                                            ? 'bg-blue-500/20 border-blue-500/50 text-white'
-                                            : 'bg-white/5 border-white/5 text-gray-300 hover:bg-white/10'
+                                        className={`flex items-center gap-4 p-4 rounded-xl border transition-colors ${selectedLanguage === lang
+                                            ? 'bg-secondary border-primary text-foreground'
+                                            : 'bg-card border-border text-foreground hover:bg-secondary'
                                             }`}
                                     >
-                                        <span className="text-2xl">{LANGUAGE_DATA[lang].flag}</span>
+                                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-xs font-bold uppercase text-primary" aria-hidden="true">{lang.slice(0, 2)}</span>
                                         <div className="text-left">
                                             <div className="font-semibold">{LANGUAGE_DATA[lang].name}</div>
-                                            <div className="text-xs opacity-60">{LANGUAGE_DATA[lang].greeting}</div>
+                                            <div className="text-xs text-muted-foreground">{LANGUAGE_DATA[lang].greeting}</div>
                                         </div>
-                                        {selectedLanguage === lang && <div className="ml-auto w-2 h-2 rounded-full bg-blue-400" />}
+                                        {selectedLanguage === lang && <div className="ml-auto w-2 h-2 rounded-full bg-primary" />}
                                     </button>
                                 ))}
                             </div>
@@ -69,19 +76,21 @@ export const LanguageOnboarding: React.FC<LanguageOnboardingProps> = ({
 
                     {step === 2 && (
                         <div className="space-y-4 animate-fade-in">
-                            <h2 className="text-xl font-semibold text-white mb-6">Your Proficiency Level</h2>
+                            <h2 className="font-display text-2xl">Your proficiency level</h2>
                             <div className="grid gap-3">
                                 {levels.map((level) => (
                                     <button
                                         key={level}
+                                        type="button"
+                                        aria-pressed={selectedLevel === level}
                                         onClick={() => setSelectedLevel(level)}
-                                        className={`p-4 rounded-xl border text-left transition-all ${selectedLevel === level
-                                            ? 'bg-blue-500/20 border-blue-500/50 text-white'
-                                            : 'bg-white/5 border-white/5 text-gray-300 hover:bg-white/10'
+                                        className={`p-4 rounded-xl border text-left transition-colors ${selectedLevel === level
+                                            ? 'bg-secondary border-primary text-foreground'
+                                            : 'bg-card border-border text-foreground hover:bg-secondary'
                                             }`}
                                     >
                                         <div className="font-semibold capitalize mb-1">{level}</div>
-                                        <div className="text-xs opacity-60">
+                                        <div className="text-xs text-muted-foreground">
                                             {level === 'beginner' && 'I know basic words and greetings'}
                                             {level === 'intermediate' && 'I can have simple conversations'}
                                             {level === 'advanced' && 'I can express complex ideas'}
@@ -95,19 +104,21 @@ export const LanguageOnboarding: React.FC<LanguageOnboardingProps> = ({
 
                     {step === 3 && (
                         <div className="space-y-4 animate-fade-in">
-                            <h2 className="text-xl font-semibold text-white mb-6">Learning Goal</h2>
+                            <h2 className="font-display text-2xl">Learning goal</h2>
                             <div className="grid gap-3">
                                 {goals.map((goal) => (
                                     <button
                                         key={goal}
+                                        type="button"
+                                        aria-pressed={selectedGoal === goal}
                                         onClick={() => setSelectedGoal(goal)}
-                                        className={`p-4 rounded-xl border text-left transition-all ${selectedGoal === goal
-                                            ? 'bg-blue-500/20 border-blue-500/50 text-white'
-                                            : 'bg-white/5 border-white/5 text-gray-300 hover:bg-white/10'
+                                        className={`p-4 rounded-xl border text-left transition-colors ${selectedGoal === goal
+                                            ? 'bg-secondary border-primary text-foreground'
+                                            : 'bg-card border-border text-foreground hover:bg-secondary'
                                             }`}
                                     >
                                         <div className="font-semibold capitalize mb-1">{goal.replace('-', ' ')}</div>
-                                        <div className="text-xs opacity-60">
+                                        <div className="text-xs text-muted-foreground">
                                             {goal === 'daily-practice' && 'Improve general fluency and vocabulary'}
                                             {goal === 'travel' && 'Navigate airports, hotels, and restaurants'}
                                             {goal === 'work' && 'Professional communication and business terms'}
@@ -120,9 +131,9 @@ export const LanguageOnboarding: React.FC<LanguageOnboardingProps> = ({
                     )}
                 </div>
 
-                <div className="flex justify-between mt-8 pt-6 border-t border-white/5">
+                <div className="flex justify-between mt-8 pt-6 border-t border-border">
                     {step > 1 ? (
-                        <Button variant="ghost" onClick={() => setStep(step - 1)} className="text-gray-400">
+                        <Button variant="ghost" onClick={() => setStep(step - 1)} className="text-muted-foreground">
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             Back
                         </Button>
@@ -131,12 +142,12 @@ export const LanguageOnboarding: React.FC<LanguageOnboardingProps> = ({
                     )}
 
                     {step < 3 ? (
-                        <Button onClick={() => setStep(step + 1)} className="bg-gradient-to-r from-blue-500 to-teal-500 text-white">
+                        <Button onClick={() => setStep(step + 1)} className="bg-primary text-primary-foreground">
                             Continue
                             <ArrowRight className="w-4 h-4 ml-2" />
                         </Button>
                     ) : (
-                        <Button onClick={onStart} className="bg-gradient-to-r from-blue-500 to-teal-500 text-white">
+                        <Button onClick={onStart} className="bg-primary text-primary-foreground">
                             Start Session
                             <Brain className="w-4 h-4 ml-2" />
                         </Button>

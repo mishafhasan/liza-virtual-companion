@@ -4,6 +4,8 @@ import { useAuth } from '@/stores/authStore';
 import { useSettings } from '@/stores/settingsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useChatSession } from '@/hooks/useChatSession';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useLiveSession } from '@/hooks/useLiveSession';
 import { useHeyGenSession } from '@/hooks/useHeyGenSession';
 import { useEmotionState } from '@/hooks/useEmotionState';
@@ -28,6 +30,10 @@ import type { ConversationTurn, Language } from '@/types';
 import { toast } from 'sonner';
 
 export const ChatPage: React.FC = () => {
+    const isMobile = useIsMobile();
+    const historyTrigger = useRef<HTMLButtonElement>(null);
+    const settingsTrigger = useRef<HTMLButtonElement>(null);
+    const callTrigger = useRef<HTMLButtonElement>(null);
     const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const {
@@ -444,25 +450,35 @@ export const ChatPage: React.FC = () => {
         toast.success('Settings saved!');
     }, []);
 
-    return (
-        <div className="flex h-[calc(100vh-65px)] overflow-hidden bg-slate-950 relative">
-            {/* Mobile Sidebar Overlay */}
-            {sidebarOpen && (
-                <div 
-                    className="md:hidden fixed inset-0 bg-black/50 z-40" 
-                    onClick={() => setSidebarOpen(false)}
-                />
-            )}
+    function startChat() {
+        void createConversation();
+        if (isMobile) setSidebarOpen(false);
+    }
 
-            <ChatSidebar
-                isOpen={sidebarOpen}
-                onClose={() => setSidebarOpen(false)}
+    const history = (
+        <ChatSidebar
+                onClose={isMobile ? () => setSidebarOpen(false) : undefined}
                 conversations={conversations}
                 currentConversationId={currentConversation?.id}
-                onNewChat={createConversation}
+                onNewChat={startChat}
                 onSelectChat={selectConversation}
                 onDeleteChat={deleteConversation}
             />
+    );
+
+    return (
+        <div className="app-workspace relative flex overflow-hidden bg-background">
+            {isMobile ? (
+                <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+                    <SheetContent side="left" aria-describedby={undefined} className="w-[min(88vw,21rem)] gap-0 [&>button:last-child]:size-11 [&>button:last-child]:grid [&>button:last-child]:place-items-center" onCloseAutoFocus={(event) => {
+                        event.preventDefault();
+                        historyTrigger.current?.focus();
+                    }}>
+                        <SheetTitle className="sr-only">Conversation history</SheetTitle>
+                        {history}
+                    </SheetContent>
+                </Sheet>
+            ) : sidebarOpen ? history : null}
 
             <ChatArea
                 conversation={currentConversation}
@@ -470,14 +486,21 @@ export const ChatPage: React.FC = () => {
                 input={input}
                 setInput={setInput}
                 onSend={handleSendMessage}
-                onNewChat={createConversation}
+                onNewChat={startChat}
                 user={user}
                 sidebarOpen={sidebarOpen}
                 setSidebarOpen={setSidebarOpen}
+                historyTrigger={historyTrigger}
                 isVideoMode={isVideoMode}
                 setIsVideoMode={handleToggleVideoMode}
-                onVoiceMode={handleStartVoiceMode}
-                onSettings={() => setIsSettingsOpen(true)}
+                onVoiceMode={(trigger) => {
+                    callTrigger.current = trigger;
+                    void handleStartVoiceMode();
+                }}
+                onSettings={(trigger) => {
+                    settingsTrigger.current = trigger;
+                    setIsSettingsOpen(true);
+                }}
                 personality={personality}
                 setPersonality={setPersonality}
                 currentEmotion={emotionState.lizaEmotion}
@@ -490,6 +513,10 @@ export const ChatPage: React.FC = () => {
             <SettingsPanel
                 isOpen={isSettingsOpen}
                 onClose={() => setIsSettingsOpen(false)}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    settingsTrigger.current?.focus();
+                }}
                 settings={settings}
                 onSettingsChange={updateSettings}
                 characterProfile={characterProfile}
@@ -503,6 +530,10 @@ export const ChatPage: React.FC = () => {
             <VoiceModeOverlay
                 isOpen={isVoiceMode}
                 onClose={handleStopVoiceMode}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    callTrigger.current?.focus();
+                }}
                 isConnected={connectionState === 'connected'}
                 isReconnecting={connectionState === 'reconnecting'}
                 isListening={isListening}

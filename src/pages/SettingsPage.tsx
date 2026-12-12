@@ -13,6 +13,15 @@ import { Card } from '@/components/ui/card';
 import type { Language } from '@/types';
 import { toast } from 'sonner';
 
+const settingsSections = [
+    ['account', 'Account'],
+    ['companion', 'Companion'],
+    ['voice', 'Language and voice'],
+    ['emotions', 'Emotion settings'],
+    ['video', 'Video calls'],
+    ['memory', 'Memory'],
+];
+
 /**
  * Full-page settings.
  *
@@ -52,174 +61,184 @@ export const SettingsPage: React.FC = () => {
     };
 
     return (
-        <div className="min-h-[calc(100vh-65px)] bg-slate-950 p-6 flex justify-center">
-            <div className="w-full max-w-2xl space-y-6">
-                <h1 className="text-3xl font-bold text-white">Settings</h1>
+        <div className="app-wrap app-page py-8 sm:py-12">
+            <div className="mb-8 border-b pb-6">
+                <h1 className="app-title">Settings</h1>
+                <p className="mt-3 text-muted-foreground">Manage your account and choose how Liza talks with you.</p>
+            </div>
+            <div className="grid items-start gap-7 md:grid-cols-[12rem_minmax(0,1fr)] lg:gap-12">
+                <nav aria-label="Settings sections" className="hidden md:sticky md:top-[calc(var(--app-header-height)+1.25rem)] md:grid md:gap-1">
+                    {settingsSections.map(([id, label]) => (
+                        <a className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-muted hover:text-primary" key={id} href={'#' + id}>{label}</a>
+                    ))}
+                </nav>
+                <div className="min-w-0 max-w-3xl space-y-5">
 
-                {/* Account */}
-                <Card className="bg-white/5 border-white/10 p-6 space-y-4">
-                    <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                        <UserIcon className="w-4 h-4" /> Account
-                    </h2>
-                    <div className="space-y-2">
-                        <Label className="text-gray-300">Display Name</Label>
-                        <div className="flex gap-2">
-                            <Input
-                                value={displayName}
-                                onChange={(e) => setDisplayName(e.target.value)}
-                                className="bg-white/5 border-white/10 text-white"
-                            />
-                            <Button onClick={handleSaveProfile} variant="secondary">Save</Button>
+                    {/* Account */}
+                    <Card id="account" className="app-settings-section gap-4 p-5 sm:p-6">
+                        <h2 className="flex items-center gap-2 font-display text-2xl">
+                            <UserIcon className="w-4 h-4" /> Account
+                        </h2>
+                        <div className="space-y-2">
+                            <Label htmlFor="display-name">Display Name</Label>
+                            <div className="flex gap-2">
+                                <Input id="display-name"
+                                    value={displayName}
+                                    onChange={(e) => setDisplayName(e.target.value)}
+                                    className="bg-card border-border text-foreground"
+                                />
+                                <Button onClick={handleSaveProfile} variant="secondary">Save</Button>
+                            </div>
+                            <p className="text-xs text-muted-foreground">{user?.email}</p>
                         </div>
-                        <p className="text-xs text-gray-500">{user?.email}</p>
-                    </div>
-                </Card>
+                    </Card>
 
-                {/* Companion personality */}
-                <Card className="bg-white/5 border-white/10 p-6 space-y-4">
-                    <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                        <Heart className="w-4 h-4 text-pink-400" /> Companion
-                    </h2>
-                    <div className="space-y-2">
-                        <Label className="text-gray-300">Name</Label>
-                        <Input
-                            value={characterProfile.name}
-                            onChange={(e) => updateCharacterProfile({ name: e.target.value })}
-                            className="bg-white/5 border-white/10 text-white"
-                        />
-                    </div>
-                    <div className="space-y-2">
-                        <Label className="text-gray-300">Personality</Label>
-                        <Textarea
-                            value={characterProfile.personality}
-                            onChange={(e) => updateCharacterProfile({ personality: e.target.value })}
-                            className="bg-white/5 border-white/10 text-white min-h-[80px]"
-                        />
-                    </div>
-                </Card>
+                    {/* Companion personality */}
+                    <Card id="companion" className="app-settings-section gap-4 p-5 sm:p-6">
+                        <h2 className="flex items-center gap-2 font-display text-2xl">
+                            <Heart className="w-4 h-4 text-primary" /> Companion
+                        </h2>
+                        <div className="space-y-2">
+                            <Label htmlFor="companion-name">Name</Label>
+                            <Input id="companion-name"
+                                value={characterProfile.name}
+                                onChange={(e) => updateCharacterProfile({ name: e.target.value })}
+                                className="bg-card border-border text-foreground"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="companion-personality">Personality</Label>
+                            <Textarea id="companion-personality"
+                                value={characterProfile.personality}
+                                onChange={(e) => updateCharacterProfile({ personality: e.target.value })}
+                                className="bg-card border-border text-foreground min-h-[80px]"
+                            />
+                        </div>
+                    </Card>
 
-                {/* Language & voice */}
-                <Card className="bg-white/5 border-white/10 p-6 space-y-4">
-                    <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                        <Globe className="w-4 h-4" /> Language &amp; Voice
-                    </h2>
-                    <div className="space-y-2">
-                        <Label className="text-gray-300">Conversation Language</Label>
-                        <Select value={settings.language} onValueChange={(v) => updateSettings({ language: v as Language })}>
-                            <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
-                            <SelectContent className="bg-slate-900 border-white/10">
-                                <SelectItem value="English" className="text-white">🇬🇧 English</SelectItem>
-                                <SelectItem value="Sinhala" className="text-white">🇱🇰 Sinhala (සිංහල)</SelectItem>
-                                <SelectItem value="Tamil" className="text-white">🇮🇳 Tamil (தமிழ்)</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label className="text-gray-300 flex items-center gap-1.5"><Mic className="w-3.5 h-3.5" /> Voice</Label>
-                        <Select value={settings.voiceName} onValueChange={(v) => updateSettings({ voiceName: v })}>
-                            <SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger>
-                            <SelectContent className="bg-slate-900 border-white/10">
-                                <SelectItem value="Kore" className="text-white">Kore (Warm, Feminine)</SelectItem>
-                                <SelectItem value="Aoede" className="text-white">Aoede (Bright, Cheerful)</SelectItem>
-                                <SelectItem value="Puck" className="text-white">Puck (Playful, Upbeat)</SelectItem>
-                                <SelectItem value="Charon" className="text-white">Charon (Deep, Smooth)</SelectItem>
-                                <SelectItem value="Fenrir" className="text-white">Fenrir (Rich, Calm)</SelectItem>
-                                <SelectItem value="Zephyr" className="text-white">Zephyr (Soft, Natural)</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </Card>
+                    {/* Language & voice */}
+                    <Card id="voice" className="app-settings-section gap-4 p-5 sm:p-6">
+                        <h2 className="flex items-center gap-2 font-display text-2xl">
+                            <Globe className="w-4 h-4" /> Language &amp; Voice
+                        </h2>
+                        <div className="space-y-2">
+                            <Label className="text-foreground">Conversation Language</Label>
+                            <Select value={settings.language} onValueChange={(v) => updateSettings({ language: v as Language })}>
+                                <SelectTrigger aria-label="Conversation language"><SelectValue /></SelectTrigger>
+                                <SelectContent className="bg-card border-border">
+                                    <SelectItem value="English" className="text-foreground">English</SelectItem>
+                                    <SelectItem value="Sinhala" className="text-foreground">Sinhala (සිංහල)</SelectItem>
+                                    <SelectItem value="Tamil" className="text-foreground">Tamil (தமிழ்)</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-foreground flex items-center gap-1.5"><Mic className="w-3.5 h-3.5" /> Voice</Label>
+                            <Select value={settings.voiceName} onValueChange={(v) => updateSettings({ voiceName: v })}>
+                                <SelectTrigger aria-label="Voice"><SelectValue /></SelectTrigger>
+                                <SelectContent className="bg-card border-border">
+                                    <SelectItem value="Kore" className="text-foreground">Kore (Warm, Feminine)</SelectItem>
+                                    <SelectItem value="Aoede" className="text-foreground">Aoede (Bright, Cheerful)</SelectItem>
+                                    <SelectItem value="Puck" className="text-foreground">Puck (Playful, Upbeat)</SelectItem>
+                                    <SelectItem value="Charon" className="text-foreground">Charon (Deep, Smooth)</SelectItem>
+                                    <SelectItem value="Fenrir" className="text-foreground">Fenrir (Rich, Calm)</SelectItem>
+                                    <SelectItem value="Zephyr" className="text-foreground">Zephyr (Soft, Natural)</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </Card>
 
-                {/* Emotional intelligence */}
-                <Card className="bg-white/5 border-white/10 p-6 space-y-4">
-                    <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                        <Sparkles className="w-4 h-4" /> Emotional Intelligence
-                    </h2>
-                    <div className="space-y-2">
+                    {/* Emotional intelligence */}
+                    <Card id="emotions" className="app-settings-section gap-4 p-5 sm:p-6">
+                        <h2 className="flex items-center gap-2 font-display text-2xl">
+                            <Sparkles className="w-4 h-4" /> Emotional Intelligence
+                        </h2>
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Label className="text-foreground">Emotion Intensity</Label>
+                                <span className="text-xs text-primary font-mono">{settings.emotionIntensity}%</span>
+                            </div>
+                            <Slider aria-label="Emotion intensity" value={[settings.emotionIntensity]} onValueChange={([v]) => updateSettings({ emotionIntensity: v })} min={0} max={100} step={5} />
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Label className="text-foreground flex items-center gap-1.5"><Heart className="w-3.5 h-3.5 text-primary" /> Flirt Intensity</Label>
+                                <span className="text-xs text-primary font-mono">{settings.flirtIntensity}%</span>
+                            </div>
+                            <Slider aria-label="Flirt intensity" value={[settings.flirtIntensity]} onValueChange={([v]) => updateSettings({ flirtIntensity: v })} min={0} max={100} step={5} />
+                        </div>
+                    </Card>
+
+                    {/* Video avatar */}
+                    <Card id="video" className="app-settings-section gap-4 p-5 sm:p-6">
+                        <h2 className="flex items-center gap-2 font-display text-2xl">
+                            <Video className="w-4 h-4" /> Video Call Mode
+                        </h2>
                         <div className="flex items-center justify-between">
-                            <Label className="text-gray-300">Emotion Intensity</Label>
-                            <span className="text-xs text-purple-400 font-mono">{settings.emotionIntensity}%</span>
+                            <div className="space-y-0.5">
+                                <Label className="text-foreground">Enable Video Avatar</Label>
+                                <p className="text-xs text-muted-foreground">Real-time video avatar (HeyGen)</p>
+                            </div>
+                            <Switch aria-label="Enable video avatar" checked={settings.videoMode} onCheckedChange={(c) => updateSettings({ videoMode: c })} />
                         </div>
-                        <Slider value={[settings.emotionIntensity]} onValueChange={([v]) => updateSettings({ emotionIntensity: v })} min={0} max={100} step={5} />
-                    </div>
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                            <Label className="text-gray-300 flex items-center gap-1.5"><Heart className="w-3.5 h-3.5 text-pink-400" /> Flirt Intensity</Label>
-                            <span className="text-xs text-pink-400 font-mono">{settings.flirtIntensity}%</span>
-                        </div>
-                        <Slider value={[settings.flirtIntensity]} onValueChange={([v]) => updateSettings({ flirtIntensity: v })} min={0} max={100} step={5} />
-                    </div>
-                </Card>
-
-                {/* Video avatar */}
-                <Card className="bg-white/5 border-white/10 p-6 space-y-4">
-                    <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                        <Video className="w-4 h-4" /> Video Call Mode
-                    </h2>
-                    <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                            <Label className="text-gray-300">Enable Video Avatar</Label>
-                            <p className="text-xs text-gray-500">Real-time video avatar (HeyGen)</p>
-                        </div>
-                        <Switch checked={settings.videoMode} onCheckedChange={(c) => updateSettings({ videoMode: c })} />
-                    </div>
-                    {settings.videoMode && (
-                        <div className="space-y-2 pt-2 border-t border-white/5">
-                            <Label htmlFor="liveavatar-key" className="text-gray-300 flex items-center gap-1.5"><Key className="w-3 h-3" /> LiveAvatar API key</Label>
-                            <Input
-                                type="password"
-                                id="liveavatar-key"
-                                value={settings.heygenApiKey || ''}
-                                onChange={(e) => updateSettings({ heygenApiKey: e.target.value })}
-                                placeholder="Enter your LiveAvatar API key"
-                                className="bg-white/5 border-white/10 text-white text-sm"
-                            />
-                            <Label htmlFor="liveavatar-id" className="text-gray-300">LiveAvatar ID</Label>
-                            <Input
-                                id="liveavatar-id"
-                                value={settings.avatarId === 'default' ? '' : settings.avatarId ?? ''}
-                                onChange={(e) => updateSettings({ avatarId: e.target.value })}
-                                placeholder="Avatar UUID or sandbox"
-                                className="bg-white/5 border-white/10 text-white text-sm"
-                            />
-                        </div>
-                    )}
-                </Card>
-
-                {/* Memory */}
-                <Card className="bg-white/5 border-white/10 p-6 space-y-4">
-                    <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                        <Brain className="w-4 h-4" /> Long-Term Memory
-                    </h2>
-                    <div className="flex gap-2">
-                        <Input
-                            value={newMemory}
-                            onChange={(e) => setNewMemory(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && handleAddMemory()}
-                            placeholder="Add a fact about you..."
-                            className="bg-white/5 border-white/10 text-white"
-                        />
-                        <Button onClick={handleAddMemory} size="icon"><Plus className="w-4 h-4" /></Button>
-                    </div>
-                    <div className="space-y-2">
-                        {memory.length === 0 ? (
-                            <p className="text-center py-6 text-gray-500 text-sm">No memories stored yet.</p>
-                        ) : (
-                            memory.map((mem) => (
-                                <div key={mem.id} className="group flex items-start justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors">
-                                    <span className="text-sm text-gray-300">{mem.fact}</span>
-                                    <button onClick={() => deleteMemory(mem.id)} className="text-gray-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <Trash2 className="w-4 h-4" />
-                                    </button>
-                                </div>
-                            ))
+                        {settings.videoMode && (
+                            <div className="space-y-2 pt-2 border-t border-border">
+                                <Label htmlFor="liveavatar-key" className="text-foreground flex items-center gap-1.5"><Key className="w-3 h-3" /> LiveAvatar API key</Label>
+                                <Input
+                                    type="password"
+                                    id="liveavatar-key"
+                                    value={settings.heygenApiKey || ''}
+                                    onChange={(e) => updateSettings({ heygenApiKey: e.target.value })}
+                                    placeholder="Enter your LiveAvatar API key"
+                                    className="bg-card border-border text-foreground text-sm"
+                                />
+                                <Label htmlFor="liveavatar-id" className="text-foreground">LiveAvatar ID</Label>
+                                <Input
+                                    id="liveavatar-id"
+                                    value={settings.avatarId === 'default' ? '' : settings.avatarId ?? ''}
+                                    onChange={(e) => updateSettings({ avatarId: e.target.value })}
+                                    placeholder="Avatar UUID or sandbox"
+                                    className="bg-card border-border text-foreground text-sm"
+                                />
+                            </div>
                         )}
-                    </div>
-                </Card>
+                    </Card>
 
-                <p className="text-center text-xs text-gray-600 flex items-center justify-center gap-1.5 pb-4">
-                    <Save className="w-3 h-3" /> Changes are saved automatically.
-                </p>
+                    {/* Memory */}
+                    <Card id="memory" className="app-settings-section gap-4 p-5 sm:p-6">
+                        <h2 className="flex items-center gap-2 font-display text-2xl">
+                            <Brain className="w-4 h-4" /> Long-Term Memory
+                        </h2>
+                        <div className="flex gap-2">
+                            <Input aria-label="Fact to remember"
+                                value={newMemory}
+                                onChange={(e) => setNewMemory(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleAddMemory()}
+                                placeholder="Add a fact about you..."
+                                className="bg-card border-border text-foreground"
+                            />
+                            <Button onClick={handleAddMemory} size="icon" aria-label="Add memory"><Plus className="w-4 h-4" /></Button>
+                        </div>
+                        <div className="space-y-2">
+                            {memory.length === 0 ? (
+                                <p className="text-center py-6 text-muted-foreground text-sm">No memories stored yet.</p>
+                            ) : (
+                                memory.map((mem) => (
+                                    <div key={mem.id} className="flex items-center justify-between gap-2 rounded-lg border bg-muted pl-3">
+                                        <span className="min-w-0 text-sm text-foreground [overflow-wrap:anywhere]">{mem.fact}</span>
+                                        <Button variant="ghost" size="icon" onClick={() => deleteMemory(mem.id)} aria-label={'Remove memory: ' + mem.fact} className="text-destructive hover:text-destructive">
+                                            <Trash2 className="w-4 h-4" />
+                                        </Button>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </Card>
+
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5 pb-4">
+                        <Save className="w-3 h-3" /> Changes are saved automatically.
+                    </p>
+                </div>
             </div>
         </div>
     );

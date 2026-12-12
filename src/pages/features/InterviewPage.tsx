@@ -27,7 +27,7 @@ export const InterviewPage: React.FC = () => {
 
     if (view === 'setup') {
         return (
-            <div className="min-h-[calc(100vh-65px)] bg-slate-950 flex items-center justify-center">
+            <div className="app-wrap app-page py-7 sm:py-12">
                 <InterviewSetup
                     selectedRole={selectedRole}
                     setSelectedRole={setSelectedRole}
@@ -68,7 +68,7 @@ export const InterviewPage: React.FC = () => {
 
     if (view === 'summary') {
         return (
-            <div className="min-h-[calc(100vh-65px)] bg-slate-950">
+            <div className="app-wrap app-page py-8 sm:py-12">
                 <InterviewSummary
                     session={currentSession!}
                     onRestart={() => window.location.reload()}

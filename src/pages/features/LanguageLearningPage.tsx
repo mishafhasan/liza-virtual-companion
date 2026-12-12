@@ -22,7 +22,7 @@ export const LanguageLearningPage: React.FC = () => {
 
     if (view === 'onboarding') {
         return (
-            <div className="min-h-[calc(100vh-65px)] bg-slate-950 flex items-center justify-center p-6">
+            <div className="app-wrap app-page flex justify-center py-7 sm:py-12">
                 <LanguageOnboarding
                     step={step}
                     setStep={setStep}
@@ -54,7 +54,7 @@ export const LanguageLearningPage: React.FC = () => {
 
     if (view === 'summary') {
         return (
-            <div className="min-h-[calc(100vh-65px)] bg-slate-950 p-6">
+            <div className="app-wrap app-page py-8 sm:py-12">
                 <LanguageSummary
                     session={currentSession!}
                     onRestart={() => {
