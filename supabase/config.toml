@@ -29,14 +29,12 @@ enable_signup = true
 enable_signup = true
 enable_confirmations = false
 
-# Edge Functions. JWT verification is enabled by default; the chat/generate
-# proxies set verify_jwt = false so the app works before auth is wired up,
-# while heygen/embedding remain auth-gated in code.
+# Edge Functions. All Gemini text and embedding endpoints require a signed-in user.
 [functions.proxy-gemini-chat]
-verify_jwt = false
+verify_jwt = true
 
 [functions.proxy-gemini-generate]
-verify_jwt = false
+verify_jwt = true
 
 [functions.live-token]
 # The function checks the caller with Auth, including projects with asymmetric JWTs.

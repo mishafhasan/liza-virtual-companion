@@ -1,9 +1,9 @@
 // Edge Function: generate-embedding
-// Generates a 768-dim embedding for RAG memory using Gemini text-embedding-004.
+// Generates a 768-dim embedding for RAG memory using Gemini Embedding.
 // Auth-gated; the API key stays server-side.
 // Deploy: supabase functions deploy generate-embedding
 import { corsHeaders } from '../_shared/cors.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { rejectUnauthenticated } from '../_shared/auth.ts';
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -11,17 +11,8 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) throw new Error('Unauthorized');
-
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_ANON_KEY')!,
-      { global: { headers: { Authorization: authHeader } } },
-    );
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) throw new Error('Unauthorized');
+    const unauthorized = await rejectUnauthenticated(req);
+    if (unauthorized) return unauthorized;
 
     const { text } = await req.json();
     if (!text || typeof text !== 'string') throw new Error('Text is required');
@@ -30,10 +21,10 @@ Deno.serve(async (req: Request) => {
     if (!apiKey) throw new Error('GEMINI_API_KEY not configured');
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${apiKey}`,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         // outputDimensionality truncates to 768 to match the DB vector(768) column
         body: JSON.stringify({ content: { parts: [{ text }] }, outputDimensionality: 768 }),
       },
@@ -50,7 +41,7 @@ Deno.serve(async (req: Request) => {
     const message = (error as Error).message;
     return new Response(JSON.stringify({ error: message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: message === 'Unauthorized' ? 401 : 500,
+      status: 500,
     });
   }
 });

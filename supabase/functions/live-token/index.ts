@@ -29,9 +29,11 @@ Deno.serve(async (request: Request) => {
         uses: 1,
         expireTime: new Date(expiresAt).toISOString(),
         newSessionExpireTime: new Date(now + 60_000).toISOString(),
+        // Keep the model and response modality fixed while letting the app provide the
+        // current persona, voice, memories, and session-resumption handle in its WebSocket setup.
+        fieldMask: 'model,generationConfig.responseModalities',
         bidiGenerateContentSetup: {
           model: 'models/gemini-3.8-live',
-          sessionResumption: {},
           generationConfig: { responseModalities: ['AUDIO'] },
         },
       }),
