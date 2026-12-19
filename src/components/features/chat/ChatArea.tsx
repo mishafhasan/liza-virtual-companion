@@ -20,9 +20,7 @@ interface ChatAreaProps {
     sidebarOpen: boolean;
     setSidebarOpen: (open: boolean) => void;
     historyTrigger: React.Ref<HTMLButtonElement>;
-    isVideoMode: boolean;
-    setIsVideoMode: (mode: boolean) => void;
-    onVoiceMode: (trigger: HTMLButtonElement) => void;
+    onStartCall: (mode: 'voice' | 'video', trigger: HTMLButtonElement) => void;
     onSettings: (trigger: HTMLButtonElement) => void;
     personality: AIPersonality;
     setPersonality: (p: AIPersonality) => void;
@@ -36,8 +34,8 @@ interface ChatAreaProps {
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
     conversation, loading, input, setInput, onSend, onNewChat, user,
-    sidebarOpen, setSidebarOpen, historyTrigger, isVideoMode, setIsVideoMode,
-    onVoiceMode, onSettings, personality, setPersonality,
+    sidebarOpen, setSidebarOpen, historyTrigger,
+    onStartCall, onSettings, personality, setPersonality,
     currentEmotion = 'neutral', emotionIntensity = 50, language = 'English', onLanguageChange,
     characterProfile
 }) => {
@@ -67,12 +65,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
                 {/* Action Buttons (Video & Phone always visible) */}
                 <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => setIsVideoMode(!isVideoMode)}
-                        className={`${isVideoMode ? 'text-primary bg-secondary' : 'text-muted-foreground hover:text-primary'}`}
-                        title="Toggle video avatar" aria-label="Toggle video avatar" aria-pressed={isVideoMode}>
-                        <Video className="w-5 h-5" />
+                    <Button variant="ghost" size="icon" onClick={(event) => onStartCall('video', event.currentTarget)}
+                        className="text-muted-foreground hover:text-primary" title="Start video call" aria-label="Start video call">
+                        <Video className="size-5" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={(event) => onVoiceMode(event.currentTarget)} className="text-primary" title="Start call" aria-label="Start call">
+                    <Button variant="ghost" size="icon" onClick={(event) => onStartCall('voice', event.currentTarget)} className="text-primary" title="Start call" aria-label="Start call">
                         <Phone className="size-5" aria-hidden="true" />
                     </Button>
 
@@ -186,14 +183,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     </div>
                 </div>
             </div>
-
-            {isVideoMode && (
-                <div className="flex justify-center p-3 bg-muted border-b border-border">
-                    <Button variant="outline" onClick={(event) => onVoiceMode(event.currentTarget)}>
-                        Start video call
-                    </Button>
-                </div>
-            )}
 
             {/* Messages Area */}
             <ScrollArea className="flex-1 min-h-0">
