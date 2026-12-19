@@ -3,7 +3,7 @@ import type { LiveServerMessage, Session } from '@google/genai';
 import { toast } from 'sonner';
 import { decode, encode } from '@/lib/audioUtils';
 import { openGeminiLive, requestLiveToken, type LiveToken } from '@/services/ai/geminiLiveService';
-import { callContextContent, liveAudioParts, LiveCallError } from '@/services/ai/liveProtocol';
+import { callContextContent, liveAudioParts, LiveCallError, liveUserVoiceActivity } from '@/services/ai/liveProtocol';
 import type { ConversationTurn } from '@/types';
 
 type ConnectionState = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'error' | 'closed';
@@ -28,7 +28,9 @@ interface Call {
   processor?: ScriptProcessorNode;
   inputSource?: MediaStreamAudioSourceNode;
   muted: boolean;
+  hasVoiceActivity: boolean;
   socketGeneration: number;
+  connectionTimer?: number;
   reconnectTimer?: number;
   playback: Set<AudioBufferSourceNode>;
   nextStartTime: number;
@@ -47,6 +49,7 @@ const wait = (milliseconds: number) => new Promise(resolve => window.setTimeout(
 export function useLiveSession(options: UseLiveSessionProps) {
   const [connectionState, setConnectionState] = useState<ConnectionState>('idle');
   const [isListening, setIsListening] = useState(false);
+  const [isUserSpeaking, setIsUserSpeaking] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
   const [userTranscription, setUserTranscription] = useState('');
@@ -66,6 +69,7 @@ export function useLiveSession(options: UseLiveSessionProps) {
     if (activeCall.current !== call) return;
     activeCall.current = null;
     call.abort.abort();
+    window.clearTimeout(call.connectionTimer);
     window.clearTimeout(call.reconnectTimer);
     call.session?.close();
     call.inputSource?.disconnect();
@@ -74,6 +78,7 @@ export function useLiveSession(options: UseLiveSessionProps) {
     clearPlayback(call);
     if (call.audio.state !== 'closed') void call.audio.close().catch(() => {});
     setIsListening(false);
+    setIsUserSpeaking(false);
     setIsThinking(false);
     setUserTranscription('');
     setLizaTranscription('');
@@ -138,9 +143,17 @@ export function useLiveSession(options: UseLiveSessionProps) {
     setIsSpeaking(true);
   }, []);
 
+  const playUnheardAvatarAudio = useCallback((chunks: string[]) => {
+    const call = activeCall.current;
+    if (!call || !chunks.length) return;
+    if (call.audioRoute === 'avatar') call.audioRoute = 'voice';
+    for (const chunk of chunks) playAudio(call, chunk);
+  }, [playAudio]);
+
   const connectCall = useCallback(async (call: Call, reconnecting = false): Promise<boolean> => {
     const active = () => activeCall.current === call;
     let failure = new LiveCallError('network');
+    call.connectionTimer = window.setTimeout(() => reportFailure(call, failure), 40_000);
 
     function reconnect(reason?: LiveCallError) {
       if (!active() || !call.session) return;
@@ -153,6 +166,8 @@ export function useLiveSession(options: UseLiveSessionProps) {
 
       const previousSession = call.session;
       call.session = undefined;
+      call.hasVoiceActivity = false;
+      setIsUserSpeaking(false);
       call.socketGeneration++;
       window.clearTimeout(call.reconnectTimer);
       call.reconnectTimer = undefined;
@@ -180,6 +195,11 @@ export function useLiveSession(options: UseLiveSessionProps) {
       }
 
       const content = message.serverContent;
+      const activity = liveUserVoiceActivity(message);
+      if (activity !== undefined) {
+        call.hasVoiceActivity = true;
+        setIsUserSpeaking(activity && !call.muted);
+      }
       if (!content) return;
       if (content.interrupted) {
         clearPlayback(call);
@@ -196,6 +216,16 @@ export function useLiveSession(options: UseLiveSessionProps) {
         setLizaTranscription(call.outputText);
       }
       const chunks = liveAudioParts(content.modelTurn?.parts);
+      if (chunks.length && !call.audioEnded) {
+        setIsUserSpeaking(false);
+      } else if (!call.hasVoiceActivity && !call.muted) {
+        // The old response can complete after the next user speech has already started.
+        if (content.inputTranscription?.finished || content.waitingForInput || content.turnComplete) {
+          setIsUserSpeaking(false);
+        } else if (content.inputTranscription?.text?.trim()) {
+          setIsUserSpeaking(true);
+        }
+      }
       if (content.inputTranscription?.finished && call.inputText.trim() && !call.audioRoute) setIsThinking(true);
       if (chunks.length || content.interrupted || content.waitingForInput) setIsThinking(false);
       if (content.inputTranscription?.finished || chunks.length || content.turnComplete) analyzeUtterance(call);
@@ -254,6 +284,7 @@ export function useLiveSession(options: UseLiveSessionProps) {
           return false;
         }
         call.session = session;
+        window.clearTimeout(call.connectionTimer);
         setConnectionState('connected');
         toast.dismiss('gemini-live-connection');
         return true;
@@ -286,6 +317,7 @@ export function useLiveSession(options: UseLiveSessionProps) {
       systemInstruction: '',
       voiceName: voiceName || 'Kore',
       muted: false,
+      hasVoiceActivity: false,
       socketGeneration: 0,
       playback: new Set(),
       nextStartTime: 0,
@@ -298,6 +330,7 @@ export function useLiveSession(options: UseLiveSessionProps) {
     };
     activeCall.current = call;
     setConnectionState('connecting');
+    call.connectionTimer = window.setTimeout(() => reportFailure(call, new LiveCallError('microphone')), 20_000);
     const resumed = audio.resume().then(() => true, () => false);
 
     try {
@@ -309,6 +342,7 @@ export function useLiveSession(options: UseLiveSessionProps) {
         return false;
       }
       call.media = media;
+      window.clearTimeout(call.connectionTimer);
       const input = audio.createMediaStreamSource(media);
       const processor = audio.createScriptProcessor(1024, 1, 1);
       call.inputSource = input;
@@ -367,7 +401,10 @@ export function useLiveSession(options: UseLiveSessionProps) {
     if (!call?.media) return;
     call.muted = !call.muted;
     call.media.getAudioTracks().forEach(track => { track.enabled = !call.muted; });
-    if (call.muted) call.session?.sendRealtimeInput({ audioStreamEnd: true });
+    if (call.muted) {
+      call.session?.sendRealtimeInput({ audioStreamEnd: true });
+      setIsUserSpeaking(false);
+    }
     setIsListening(!call.muted);
   }, []);
 
@@ -375,6 +412,7 @@ export function useLiveSession(options: UseLiveSessionProps) {
     const call = activeCall.current;
     if (!call?.session || !text.trim()) return;
     const message = text.trim();
+    setIsUserSpeaking(false);
     call.inputText = call.inputText ? `${call.inputText}\n${message}` : message;
     analyzeUtterance(call);
     setUserTranscription(call.inputText);
@@ -390,5 +428,5 @@ export function useLiveSession(options: UseLiveSessionProps) {
     return true;
   }, []);
 
-  return { connectionState, isListening, isSpeaking, isThinking, userTranscription, lizaTranscription, startSession, stopSession, toggleListening, sendText, addContext };
+  return { connectionState, isListening, isUserSpeaking, isSpeaking, isThinking, userTranscription, lizaTranscription, startSession, stopSession, toggleListening, sendText, addContext, playUnheardAvatarAudio };
 }

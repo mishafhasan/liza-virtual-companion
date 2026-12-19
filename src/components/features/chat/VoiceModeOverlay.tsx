@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { VideoAvatar } from '@/components/VideoAvatar';
 import { EMOTION_COLORS, EMOTION_LABELS } from '@/constants';
+import type { AvatarTracks } from '@/hooks/useHeyGenSession';
 import type { EmotionType, ConversationTurn } from '@/types';
 
 interface VoiceModeOverlayProps {
@@ -14,6 +15,7 @@ interface VoiceModeOverlayProps {
     isConnected: boolean;
     isReconnecting: boolean;
     isListening: boolean;
+    isUserSpeaking: boolean;
     onToggleListening: () => void;
     userTranscription: string;
     lizaTranscription: string;
@@ -21,7 +23,7 @@ interface VoiceModeOverlayProps {
     emotionIntensity: number;
     language: string;
     isVideoMode?: boolean;
-    videoStream?: MediaStream | null;
+    avatarTracks?: AvatarTracks | null;
     heygenSessionState?: string;
     isAvatarSpeaking?: boolean;
     isThinking: boolean;
@@ -38,7 +40,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
     isOpen, onClose, onCloseAutoFocus, isConnected, isReconnecting, isListening,
     onToggleListening, userTranscription, lizaTranscription,
     currentEmotion, emotionIntensity, language,
-    isVideoMode, videoStream, heygenSessionState,
+    isVideoMode, avatarTracks, heygenSessionState, isUserSpeaking,
     isAvatarSpeaking, isThinking, isSurprised, onVideoPlaying, onVideoError, onSendText, conversationHistory = [],
     characterAvatar, characterName = 'Liza',
 }) => {
@@ -154,12 +156,12 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
     if (!isOpen) return null;
 
-    const showVideo = !!(isVideoMode && videoStream && heygenSessionState === 'connected');
+    const showVideo = !!(isVideoMode && avatarTracks && heygenSessionState === 'connected');
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
         <DialogContent aria-describedby={undefined} showCloseButton={false} onCloseAutoFocus={onCloseAutoFocus} className="app-call inset-0 left-0 top-0 z-[70] flex w-full max-w-none translate-x-0 translate-y-0 items-center justify-center overflow-hidden rounded-none border-0 p-0 sm:max-w-none">
-            <DialogTitle className="sr-only">Call with {characterName}</DialogTitle>
+            <DialogTitle className="sr-only">{isVideoMode ? 'Video call' : 'Voice call'} with {characterName}</DialogTitle>
             {/* Animated Background */}
             <div className="absolute inset-0 bg-gradient-to-br from-foreground via-primary-hover to-foreground">
                 {/* Floating orbs */}
@@ -229,12 +231,12 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                             >
                                 {isVideoMode || characterAvatar ? (
                                     <VideoAvatar
-                                        stream={isVideoMode ? videoStream : null}
+                                        tracks={isVideoMode ? avatarTracks : null}
                                         isConnected={showVideo}
                                         portrait={characterAvatar}
                                         name={characterName}
                                         emotion={isThinking ? 'thinking' : isSurprised ? 'surprised' : currentEmotion}
-                                        isListening={isListening && !isAvatarSpeaking && !isThinking}
+                                        isListening={isUserSpeaking && !isAvatarSpeaking && !isThinking}
                                         onPlaying={onVideoPlaying}
                                         onPlaybackError={onVideoError}
                                     />
@@ -260,7 +262,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
                             <h2 className="font-display text-3xl text-primary-foreground">{characterName}</h2>
                             {isVideoMode && !showVideo && (
                                 <p role="status" className="mt-1 text-xs text-white/60">
-                                    {heygenSessionState === 'connecting' ? 'Preparing video…' : 'Voice only'}
+                                    {!isConnected || heygenSessionState === 'connecting' ? 'Preparing video…' : 'Voice only'}
                                 </p>
                             )}
                             <div className="mt-2 flex items-center justify-center gap-3">
