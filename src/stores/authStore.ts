@@ -90,21 +90,30 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
       set({ initialized: true });
     }
 
-    // Keep the store in sync with Supabase session events (token refresh, sign-out in another tab).
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user) {
+    let profileRequest = 0;
+    supabase.auth.onAuthStateChange((event, session) => {
+      const user = session?.user;
+      if (!user) {
+        profileRequest++;
+        set({ user: null, userId: null });
+        return;
+      }
+      if (get().userId === user.id && event !== 'USER_UPDATED') return;
+      if (get().userId !== user.id) set({ user: toAppUser(user), userId: user.id });
+
+      // PostgREST also reads the auth session, so defer it until the auth event releases the session lock.
+      const request = ++profileRequest;
+      window.setTimeout(async () => {
+        if (request !== profileRequest) return;
         const { data: profile } = await supabase
           .from('profiles')
           .select('display_name')
-          .eq('id', session.user.id)
+          .eq('id', user.id)
           .single();
-        set({
-          user: toAppUser(session.user, profile?.display_name),
-          userId: session.user.id,
-        });
-      } else {
-        set({ user: null, userId: null });
-      }
+        if (request === profileRequest && get().userId === user.id) {
+          set({ user: toAppUser(user, profile?.display_name) });
+        }
+      }, 0);
     });
   },
 
