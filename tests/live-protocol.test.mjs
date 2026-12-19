@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { liveAudioParts, liveFailure, LiveCallError } from '../src/services/ai/liveProtocol.ts';
+import { liveAudioParts, liveFailure, LiveCallError, liveUserVoiceActivity } from '../src/services/ai/liveProtocol.ts';
 import { selectCallMemoryFacts } from '../src/services/prompts/voiceMemories.ts';
 import { callContextContent } from '../src/services/ai/liveProtocol.ts';
 
@@ -21,6 +21,14 @@ test('keeps quota and sign-in failures actionable', () => {
   assert.equal(liveFailure(1008, 'Cannot resume because the ephemeral token expired').kind, 'expired');
   assert.equal(liveFailure(1008, 'Session closed due to client inactivity.').kind, 'network');
   assert.equal(new LiveCallError('auth').message, 'Sign in again to start a call.');
+});
+
+test('recognizes user speech boundaries without treating output or text as voice activity', () => {
+  assert.equal(liveUserVoiceActivity({ voiceActivity: { type: 'ACTIVITY_START' } }), true);
+  assert.equal(liveUserVoiceActivity({ voiceActivity: { type: 'ACTIVITY_END' } }), false);
+  assert.equal(liveUserVoiceActivity({ voiceActivityDetectionSignal: { vadSignalType: 'VAD_SIGNAL_TYPE_SOS' } }), true);
+  assert.equal(liveUserVoiceActivity({ voiceActivityDetectionSignal: { vadSignalType: 'VAD_SIGNAL_TYPE_EOS' } }), false);
+  assert.equal(liveUserVoiceActivity({ serverContent: { outputTranscription: { text: 'hi' } } }), undefined);
 });
 
 test('bounds the facts sent to Gemini and avoids repeating saved facts', () => {

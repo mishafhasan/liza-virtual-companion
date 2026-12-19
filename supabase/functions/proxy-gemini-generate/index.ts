@@ -3,6 +3,7 @@
 // Returns raw model text; the client parses JSON. Keeps the API key server-side.
 // Deploy: supabase functions deploy proxy-gemini-generate
 import { corsHeaders } from '../_shared/cors.ts';
+import { rejectUnauthenticated } from '../_shared/auth.ts';
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -10,18 +11,18 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const unauthorized = await rejectUnauthenticated(req);
+    if (unauthorized) return unauthorized;
     const { systemInstruction, prompt, temperature, maxTokens, json } = await req.json();
 
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) throw new Error('GEMINI_API_KEY not configured');
 
     const response = await fetch(
-      // `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`
-      // `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${apiKey}`,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           systemInstruction: systemInstruction

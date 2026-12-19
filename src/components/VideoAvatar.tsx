@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { LizaLogo } from '@/components/shared/LizaLogo';
+import type { AvatarTracks } from '@/hooks/useHeyGenSession';
 import type { EmotionType } from '@/types';
 
 interface VideoAvatarProps {
-  stream?: MediaStream | null;
+  tracks?: AvatarTracks | null;
   isConnected: boolean;
   portrait?: string;
   name: string;
@@ -15,7 +16,7 @@ interface VideoAvatarProps {
 }
 
 export function VideoAvatar({
-  stream, isConnected, portrait, name, emotion, isListening, onPlaying, onPlaybackError,
+  tracks, isConnected, portrait, name, emotion, isListening, onPlaying, onPlaybackError,
 }: VideoAvatarProps) {
   const video = useRef<HTMLVideoElement>(null);
   const reducedMotion = useReducedMotion();
@@ -24,17 +25,21 @@ export function VideoAvatar({
 
   useEffect(() => {
     const element = video.current;
-    if (!element || !stream) return;
+    if (!element || !tracks) return;
     let active = true;
-    element.srcObject = stream;
+    const muted = element.muted;
+    tracks.video.attach(element);
+    tracks.audio.attach(element);
+    element.muted = muted;
     void element.play().catch(() => {
-      if (active && element.srcObject === stream) onPlaybackError();
+      if (active) onPlaybackError();
     });
     return () => {
       active = false;
-      element.srcObject = null;
+      tracks.audio.detach(element);
+      tracks.video.detach(element);
     };
-  }, [stream, onPlaybackError]);
+  }, [tracks, onPlaybackError]);
 
   return (
     <>
@@ -51,13 +56,18 @@ export function VideoAvatar({
             : <LizaLogo width={112} height={48} className="max-w-[75%]" />}
         </motion.div>
       )}
-      {stream && (
+      {tracks && (
         <video
           ref={video}
           autoPlay
           playsInline
+          muted={!isConnected}
           aria-label={`${name} live avatar`}
-          onPlaying={onPlaying}
+          onPlaying={(event) => { if (event.currentTarget.videoWidth > 0) onPlaying(); }}
+          onResize={(event) => {
+            const element = event.currentTarget;
+            if (element.videoWidth > 0 && !element.paused && element.readyState >= 2) onPlaying();
+          }}
           onError={onPlaybackError}
           className={`absolute inset-0 h-full w-full object-cover motion-safe:transition-opacity ${isConnected ? 'opacity-100' : 'opacity-0'}`}
         />

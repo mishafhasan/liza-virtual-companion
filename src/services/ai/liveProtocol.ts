@@ -1,4 +1,4 @@
-import type { LiveSendClientContentParameters, Part } from '@google/genai';
+import type { LiveSendClientContentParameters, LiveServerMessage, Part } from '@google/genai';
 
 const failureMessages = {
   auth: 'Sign in again to start a call.',
@@ -37,6 +37,14 @@ export function liveAudioParts(parts: Part[] = []): string[] {
       ? [inlineData.data]
       : []
   ));
+}
+
+export function liveUserVoiceActivity(message: LiveServerMessage): boolean | undefined {
+  const apiMessage = message as LiveServerMessage & { voiceActivity?: { type?: string } };
+  const activity = apiMessage.voiceActivity?.type;
+  const signal = message.voiceActivityDetectionSignal?.vadSignalType;
+  if (activity === 'ACTIVITY_START' || signal === 'VAD_SIGNAL_TYPE_SOS') return true;
+  if (activity === 'ACTIVITY_END' || signal === 'VAD_SIGNAL_TYPE_EOS') return false;
 }
 
 export function callContextContent(context: string): LiveSendClientContentParameters {

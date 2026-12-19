@@ -2,6 +2,7 @@
 // Proxies text generation to Gemini so the API key stays server-side.
 // Deploy: supabase functions deploy proxy-gemini-chat
 import { corsHeaders } from '../_shared/cors.ts';
+import { rejectUnauthenticated } from '../_shared/auth.ts';
 
 interface ChatMessage {
   role: string;
@@ -14,18 +15,18 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const unauthorized = await rejectUnauthenticated(req);
+    if (unauthorized) return unauthorized;
     const { messages, systemInstruction, maxTokens, temperature } = await req.json();
 
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) throw new Error('GEMINI_API_KEY not configured');
 
     const response = await fetch(
-      // `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`
-      // `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${apiKey}`,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: (messages as ChatMessage[]).map((m) => ({
             role: m.role === 'assistant' ? 'model' : m.role,

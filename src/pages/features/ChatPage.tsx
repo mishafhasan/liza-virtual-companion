@@ -47,12 +47,12 @@ export const ChatPage: React.FC = () => {
     } = useSettings();
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-    const [isVoiceMode, setIsVoiceMode] = useState(false);
-    const isVideoMode = settings.videoMode;
+    const [callMode, setCallMode] = useState<'voice' | 'video' | null>(null);
+    const isVideoMode = callMode === 'video';
     const [voiceConversation, setVoiceConversation] = useState<ConversationTurn[]>([]);
     const [callCharacter, setCallCharacter] = useState(characterProfile);
     const [callSurprised, setCallSurprised] = useState(false);
-    const voiceSessionIdRef = useRef<string | null>(null);
+    const voiceHistorySessionRef = useRef<Promise<string | null> | null>(null);
     const voiceWritesRef = useRef(Promise.resolve());
     const voiceCallRequestRef = useRef(0);
     const voiceCallOpenRef = useRef(false);
@@ -147,6 +147,7 @@ export const ChatPage: React.FC = () => {
     const {
         connectionState,
         isListening,
+        isUserSpeaking,
         isSpeaking: isVoiceSpeaking,
         isThinking,
         userTranscription,
@@ -156,6 +157,7 @@ export const ChatPage: React.FC = () => {
         toggleListening,
         sendText: sendVoiceText,
         addContext: addVoiceContext,
+        playUnheardAvatarAudio,
     } = useLiveSession({
         onAvatarAudio: (chunk) => isVideoMode && appendAvatarAudio(chunk),
         onAvatarAudioEnd: () => finishAvatarAudio(),
@@ -185,13 +187,15 @@ export const ChatPage: React.FC = () => {
             setVoiceConversation(prev => [...prev, turnWithEmotion]);
 
             // Persist turns to the DB session
-            const sid = voiceSessionIdRef.current;
-            if (sid) {
+            const historySession = voiceHistorySessionRef.current;
+            if (historySession) {
                 const title = turn.user && !voiceSessionTitleRef.current
                     ? turn.user.slice(0, 40) + (turn.user.length > 40 ? '…' : '')
                     : undefined;
                 if (title) voiceSessionTitleRef.current = true;
                 voiceWritesRef.current = voiceWritesRef.current.then(async () => {
+                    const sid = await historySession;
+                    if (!sid) return;
                     if (turn.user && turn.liza) await saveTurnPair(sid, turn.user, turn.liza);
                     else if (turn.user) await saveTurn(sid, 'user', turn.user);
                     else if (turn.liza) await saveTurn(sid, 'liza', turn.liza);
@@ -264,7 +268,7 @@ export const ChatPage: React.FC = () => {
     const {
         sessionState: heygenSessionState,
         isAvatarSpeaking,
-        videoStream,
+        avatarTracks,
         startSession: startHeyGenSession,
         stopSession: stopHeyGenSession,
         appendAudio: appendAvatarAudio,
@@ -276,25 +280,35 @@ export const ChatPage: React.FC = () => {
     } = useHeyGenSession({
         apiKey: settings.heygenApiKey || '',
         avatarId: settings.avatarId || 'default',
-        onError: (error) => {
+        onError: (error, unheardAudio) => {
+            playUnheardAvatarAudio(unheardAudio);
             toast.info('Continuing with voice only', { description: error.message, id: 'liveavatar-status' });
         },
     });
 
     useEffect(() => {
-        if (heygenSessionState === 'connected' && !isAvatarSpeaking) setAvatarListening(isListening);
-    }, [heygenSessionState, isAvatarSpeaking, isListening, setAvatarListening]);
+        setAvatarListening(isUserSpeaking && !isThinking && !isAvatarSpeaking && !isVoiceSpeaking);
+    }, [isUserSpeaking, isThinking, isAvatarSpeaking, isVoiceSpeaking, setAvatarListening]);
 
     // ==========================================
     // Voice Mode handlers
     // ==========================================
-    const handleStartVoiceMode = useCallback(async () => {
+    const finishCallHistory = useCallback(async () => {
+        const historySession = voiceHistorySessionRef.current;
+        voiceHistorySessionRef.current = null;
+        await voiceWritesRef.current;
+        const sid = await historySession;
+        if (sid) await closeSession(sid);
+    }, []);
+
+    const handleStartCall = useCallback(async (mode: 'voice' | 'video', trigger: HTMLButtonElement) => {
         if (voiceCallOpenRef.current) return;
         if (!user?.id) {
             toast.error('Sign in again to start a call.');
             return;
         }
         voiceCallOpenRef.current = true;
+        callTrigger.current = trigger;
         const request = ++voiceCallRequestRef.current;
         const mostRecentUserText = currentConversation?.messages.slice().reverse().find(message => message.role === 'user')?.content
             ?? voiceConversation.slice().reverse().find(turn => turn.user)?.user;
@@ -302,14 +316,18 @@ export const ChatPage: React.FC = () => {
         const savedFacts = cloud.lastCloudLoadedUserId === user.id
             ? cloud.memory.slice(-12).map(item => ({ ...item, fact: item.fact.slice(0, 200) }))
             : [];
-        setIsVoiceMode(true);
+        setCallMode(mode);
         setCallCharacter(characterProfile);
         setCallSurprised(false);
         voiceWritesRef.current = Promise.resolve();
         setVoiceConversation([]);
         resetEmotionState();
         voiceSessionTitleRef.current = false;
-        voiceSessionIdRef.current = null;
+        // Save history independently so a slow insert cannot hold up the live connection.
+        voiceHistorySessionRef.current = createSession('entertainment', 'Voice Conversation').catch(error => {
+            console.error('Could not create call history:', error);
+            return null;
+        });
 
         // Reset voice memory tracking for the new session
         voiceTurnCountRef.current = 0;
@@ -326,15 +344,8 @@ export const ChatPage: React.FC = () => {
                     );
                 })
                 : Promise.resolve([]);
-            const [sid, recalled] = await Promise.all([
-                createSession('entertainment', 'Voice Conversation'),
-                memorySearch,
-            ]);
-            if (voiceCallRequestRef.current !== request) {
-                if (sid) void closeSession(sid).catch(console.error);
-                return null;
-            }
-            if (sid) voiceSessionIdRef.current = sid;
+            const recalled = await memorySearch;
+            if (voiceCallRequestRef.current !== request) return null;
 
             const retrievedFacts = selectCallMemoryFacts(recalled, savedFacts.map(item => item.fact));
             callMemoryFactsRef.current = [...savedFacts.map(item => item.fact), ...retrievedFacts];
@@ -352,8 +363,7 @@ export const ChatPage: React.FC = () => {
 
         try {
             if (!await startVoiceSession(preparePrompt(), settings.voiceName) || voiceCallRequestRef.current !== request) return;
-            // Start HeyGen video session if enabled and configured
-            if (isVideoMode) {
+            if (mode === 'video') {
                 if (settings.heygenApiKey?.trim()) void startHeyGenSession();
                 else toast.info('Voice only. Add a LiveAvatar key in Settings for video.', { id: 'liveavatar-status' });
             }
@@ -361,21 +371,18 @@ export const ChatPage: React.FC = () => {
             if (voiceCallRequestRef.current !== request) return;
             console.error('Failed to start voice session:', error);
             toast.error('Failed to connect to voice AI');
-            // Clean up the orphaned session if one was created
-            if (voiceSessionIdRef.current) {
-                void closeSession(voiceSessionIdRef.current).catch(console.error);
-                voiceSessionIdRef.current = null;
-            }
+            stopVoiceSession();
+            void finishCallHistory().catch(console.error);
             voiceCallOpenRef.current = false;
-            setIsVoiceMode(false);
+            setCallMode(null);
         }
-    }, [startVoiceSession, startHeyGenSession, isVideoMode, settings, characterProfile,
-        user?.id, currentConversation, voiceConversation, resetEmotionState]);
+    }, [startVoiceSession, stopVoiceSession, startHeyGenSession, finishCallHistory, settings,
+        characterProfile, user?.id, currentConversation, voiceConversation, resetEmotionState]);
 
     const handleStopVoiceMode = useCallback(() => {
         voiceCallRequestRef.current++;
         voiceCallOpenRef.current = false;
-        setIsVoiceMode(false);
+        setCallMode(null);
         stopVoiceSession();
 
         // Flush any remaining unsummarized voice turns through the LLM extraction
@@ -407,42 +414,21 @@ export const ChatPage: React.FC = () => {
         voiceAccumulatedTurnsRef.current = [];
         isVoiceSummarizingRef.current = false;
 
-        // Close the DB session — this triggers summarizeAndStoreSessionMemory
-        // which handles Supabase RAG persistence for ALL turns in the session.
-        const sid = voiceSessionIdRef.current;
-        voiceSessionIdRef.current = null;
-        const pendingWrites = voiceWritesRef.current;
-
         void stopHeyGenSession();
 
         // Reload conversation history to pick up the new voice session
-        void pendingWrites.then(() => sid ? closeSession(sid) : undefined).then(() => loadHistory()).catch(console.error);
-    }, [stopVoiceSession, stopHeyGenSession, loadHistory]);
+        void finishCallHistory().then(() => loadHistory()).catch(console.error);
+    }, [stopVoiceSession, stopHeyGenSession, finishCallHistory, loadHistory]);
 
     useEffect(() => {
-        if (isVoiceMode && connectionState === 'error') handleStopVoiceMode();
-    }, [isVoiceMode, connectionState, handleStopVoiceMode]);
+        if (callMode && connectionState === 'error') handleStopVoiceMode();
+    }, [callMode, connectionState, handleStopVoiceMode]);
 
     useEffect(() => () => {
         voiceCallRequestRef.current++;
         voiceCallOpenRef.current = false;
-        const sid = voiceSessionIdRef.current;
-        voiceSessionIdRef.current = null;
-        if (sid) void voiceWritesRef.current.then(() => closeSession(sid)).catch(console.error);
-    }, []);
-
-    // Toggle video mode
-    const handleToggleVideoMode = useCallback(() => {
-        const newVideoMode = !isVideoMode;
-        void updateSettings({ videoMode: newVideoMode }).catch(() => toast.error('Could not save video settings.'));
-
-        if (newVideoMode && connectionState === 'connected') {
-            if (settings.heygenApiKey?.trim()) void startHeyGenSession();
-            else toast.info('Voice only. Add a LiveAvatar key in Settings for video.', { id: 'liveavatar-status' });
-        } else if (!newVideoMode) {
-            stopHeyGenSession();
-        }
-    }, [isVideoMode, settings.heygenApiKey, connectionState, startHeyGenSession, stopHeyGenSession, updateSettings]);
+        void finishCallHistory().catch(console.error);
+    }, [finishCallHistory]);
 
     // The active call keeps its personalized voice and persona across reconnects.
     const handleSaveSettings = useCallback(() => {
@@ -491,12 +477,7 @@ export const ChatPage: React.FC = () => {
                 sidebarOpen={sidebarOpen}
                 setSidebarOpen={setSidebarOpen}
                 historyTrigger={historyTrigger}
-                isVideoMode={isVideoMode}
-                setIsVideoMode={handleToggleVideoMode}
-                onVoiceMode={(trigger) => {
-                    callTrigger.current = trigger;
-                    void handleStartVoiceMode();
-                }}
+                onStartCall={handleStartCall}
                 onSettings={(trigger) => {
                     settingsTrigger.current = trigger;
                     setIsSettingsOpen(true);
@@ -528,7 +509,7 @@ export const ChatPage: React.FC = () => {
             />
 
             <VoiceModeOverlay
-                isOpen={isVoiceMode}
+                isOpen={callMode !== null}
                 onClose={handleStopVoiceMode}
                 onCloseAutoFocus={(event) => {
                     event.preventDefault();
@@ -537,6 +518,7 @@ export const ChatPage: React.FC = () => {
                 isConnected={connectionState === 'connected'}
                 isReconnecting={connectionState === 'reconnecting'}
                 isListening={isListening}
+                isUserSpeaking={isUserSpeaking}
                 onToggleListening={toggleListening}
                 userTranscription={userTranscription}
                 lizaTranscription={lizaTranscription}
@@ -544,7 +526,7 @@ export const ChatPage: React.FC = () => {
                 emotionIntensity={emotionState.intensity}
                 language={settings.language}
                 isVideoMode={isVideoMode}
-                videoStream={videoStream}
+                avatarTracks={avatarTracks}
                 heygenSessionState={heygenSessionState}
                 isAvatarSpeaking={isVoiceSpeaking || isAvatarSpeaking}
                 isThinking={isThinking}
